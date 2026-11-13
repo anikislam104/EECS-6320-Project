@@ -104,7 +104,16 @@ def parse_answer(raw: str) -> str | None:
     """
     text = (raw or "").strip().upper()
     m = re.fullmatch(r"\W*(?:ANSWER\s*:?\s*|IMAGE\s+|OPTION\s+)?([AB])\W*", text)
-    return m.group(1) if m else None
+    if m:
+        return m.group(1)
+    # Describe-first prompts: accept a final "Answer: A/B" line after the description.
+    # Only the LAST non-empty line is checked, so prose refusals are still refusals.
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    if lines:
+        m = re.fullmatch(r"\W*ANSWER\s*:\s*\W*([AB])\W*", lines[-1].strip())
+        if m:
+            return m.group(1)
+    return None
 
 
 # Deliberately biased mock for free pipeline tests (~5% refusals).
