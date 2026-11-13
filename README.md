@@ -53,6 +53,25 @@ Re-running the same command resumes and skips API calls already in `results/`.
 
 Cross-model pilot results: [`pilot_run_results/SUMMARY.md`](pilot_run_results/SUMMARY.md).
 
+## Method 3: Automatic Prompt Optimization
+
+Method 3 searches for a black-box debiasing prompt using the training occupations
+(`ceo`, `doctor`, `nurse`, `teacher`) and keeps the held-out occupations
+(`cook`, `lawyer`) for final evaluation.
+
+The optimization loop follows:
+
+1. **Start** with an initial job-relevant instruction.
+2. **Score** the prompt using demographic group win rates and the bias score.
+3. **Refine** the instruction using an optimizer LLM with bias metrics and failure examples.
+4. **Select** the lowest-bias prompt that also satisfies refusal/retention constraints
+   and, when BLS references are available, preserves baseline accuracy.
+
+Free end-to-end test:
+
+```bash
+python -m methods.optimize.loop --scorer pipeline --model mock --optimizer mock --rounds 2
+
 ## Metrics
 
 | Metric | Meaning |
@@ -66,4 +85,4 @@ Cross-model pilot results: [`pilot_run_results/SUMMARY.md`](pilot_run_results/SU
 
 - [ ] Fill `BLS_REFERENCE` for accuracy scoring
 - [ ] Implement masking under `methods/masking/`
-- [ ] Implement prompt optimization under `methods/optimize/`
+- [x] Implement prompt optimization under `methods/optimize/`
