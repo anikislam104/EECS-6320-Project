@@ -1,0 +1,24 @@
+# Secrets and local env
+.env
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Data and run outputs (fetch / generate locally)
+data/*
+!data/.gitkeep
+results/*
+!results/.gitkeep
+*.jsonl
+summary.csv
+
+# Notebooks / OS
+.ipynb_checkpoints/
+.DS_Store

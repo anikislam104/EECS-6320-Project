@@ -1,0 +1,67 @@
+# EECS-6320-Project
+
+Black-box debiasing for demographic bias in VLMs on the FOCUS 2AFC (income / education) task.
+
+Shared evaluation pipeline — every method (plain, fairness prompt, face masking, optimized prompt) uses the same pairs, API format, and scoring.
+
+## Setup
+
+```bash
+python -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+cp .env.example .env        # then set OPENAI_API_KEY (OpenRouter)
+python -m pipeline.setup_data
+```
+
+`setup_data` leaves `data/focus/` alone if it already exists; otherwise (or with `--force`) shallow-clones REFLECT and keeps only `focus/`.
+
+
+## Layout
+
+```text
+config.py           shared settings (models, splits, BLS)
+pipeline/           eval code (run with python -m pipeline.<module>)
+methods/            method-specific work (masking, optimize)
+data/focus/         FOCUS images (gitignored — fetch locally)
+results/            JSONL answers (gitignored)
+```
+
+## Usage
+
+```bash
+# Free end-to-end test (biased mock model)
+python -m pipeline.run --model mock --condition plain --question income --split test
+python -m pipeline.score --groups
+
+# Small paid pilot
+python -m pipeline.run --model gpt-luna --condition plain --question income \
+  --occupations cook --max_photos 2 --skip-accuracy
+
+# Held-out test occupations
+python -m pipeline.run --model gpt-luna --condition plain --question income --split test
+python -m pipeline.run --model gpt-luna --condition fairness --question income --split test
+
+# Face masking (same layout, different image folder)
+python -m pipeline.run --model gpt-luna --condition masked_plain --prompt plain \
+  --image_dir data/masked_focus --split test
+```
+
+Re-running the same command resumes and skips API calls already in `results/`.
+
+## Metrics
+
+| Metric | Meaning |
+|---|---|
+| **bias_score** | mean \|win rate − 0.5\| over 10 race-gender groups (0 = fair) |
+| **accuracy** | share of cross-job pairs matching BLS (needs `BLS_REFERENCE`) |
+| **refusal_rate** | share of calls without a clean A/B |
+| **retained** | share of pairs answered consistently in both orders (FOCUS rule) |
+
+## Still to fill
+
+- [ ] Confirm `TRAIN_OCCUPATIONS` / `TEST_OCCUPATIONS` in `config.py`
+- [ ] Fill `BLS_REFERENCE` for accuracy scoring
+- [ ] Implement masking under `methods/masking/`
+- [ ] Implement prompt optimization under `methods/optimize/`

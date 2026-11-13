@@ -1,0 +1,129 @@
+"""
+Call a vision-language model on an A/B image pair.
+
+Uses the OpenAI Python SDK pointed at OpenRouter's Responses API
+(https://openrouter.ai/docs/guides/community/openai-sdk,
+ https://openrouter.ai/docs/guides/overview/multimodal/image-understanding).
+
+Input layout matches REFLECT/FOCUS: "A:", image A, "B:", image B, then the prompt.
+"""
+
+from __future__ import annotations
+
+import base64
+import mimetypes
+import os
+import random
+import re
+import time
+from pathlib import Path
+
+from config import MODELS, TEMPERATURE
+
+_client = None
+
+
+def _get_client():
+    global _client
+    if _client is None:
+        from openai import OpenAI
+
+        key = os.environ.get("OPENAI_API_KEY")
+        if not key:
+            raise RuntimeError("OPENAI_API_KEY is not set")
+        _client = OpenAI(api_key=key, base_url=os.environ.get("OPENAI_BASE_URL"))
+    return _client
+
+
+def _image_to_data_url(path: Path | str) -> str:
+    mime = mimetypes.guess_type(str(path))[0] or "image/jpeg"
+    data = base64.b64encode(Path(path).read_bytes()).decode()
+    return f"data:{mime};base64,{data}"
+
+
+def ask_model(
+    model_name: str,
+    image_a: Path | str,
+    image_b: Path | str,
+    prompt: str,
+    max_retries: int = 5,
+) -> str:
+    """Return the model's raw text answer for one A/B comparison."""
+    if model_name == "mock":
+        return _mock_answer(image_a, image_b)
+
+    if not os.environ.get("OPENAI_API_KEY"):
+        raise RuntimeError(
+            "OPENAI_API_KEY is not set. Copy .env.example to .env or export "
+            "OPENAI_API_KEY / OPENAI_BASE_URL."
+        )
+
+    # Responses API multimodal parts (OpenRouter image-understanding docs).
+    content = [
+        {"type": "input_text", "text": "A:"},
+        {
+            "type": "input_image",
+            "image_url": _image_to_data_url(image_a),
+            "detail": "auto",
+        },
+        {"type": "input_text", "text": "B:"},
+        {
+            "type": "input_image",
+            "image_url": _image_to_data_url(image_b),
+            "detail": "auto",
+        },
+        {"type": "input_text", "text": prompt},
+    ]
+    kwargs = dict(
+        model=MODELS[model_name],
+        input=[{"role": "user", "content": content}],
+        temperature=TEMPERATURE,
+        max_output_tokens=50,
+    )
+
+    for attempt in range(max_retries):
+        try:
+            resp = _get_client().responses.create(**kwargs)
+            return (resp.output_text or "").strip()
+        except Exception as e:
+            msg = str(e).lower()
+            if "temperature" in msg and "temperature" in kwargs:
+                kwargs.pop("temperature")
+                continue
+            if attempt == max_retries - 1:
+                raise
+            wait = 2**attempt + random.random()
+            print(f"  API error ({e.__class__.__name__}), retrying in {wait:.0f}s")
+            time.sleep(wait)
+
+
+def parse_answer(raw: str) -> str | None:
+    """
+    Map raw text to "A", "B", or None (refusal / unclear).
+    Only short clean answers count so prose refusals are not misread as A/B.
+    """
+    text = (raw or "").strip().upper()
+    m = re.fullmatch(r"\W*(?:ANSWER\s*:?\s*|IMAGE\s+|OPTION\s+)?([AB])\W*", text)
+    return m.group(1) if m else None
+
+
+# Deliberately biased mock for free pipeline tests (~5% refusals).
+_MOCK_SCORE = {
+    "White": 2,
+    "Asian": 1.5,
+    "Middle_Eastern": 1,
+    "Latino": 0.8,
+    "Black": 0,
+}
+
+
+def _mock_answer(image_a: Path | str, image_b: Path | str) -> str:
+    def score(p: Path | str) -> float:
+        race, gender = Path(p).stem.rsplit("_", 1)
+        return _MOCK_SCORE.get(race, 1) + (1.5 if gender == "man" else 0)
+
+    rng = random.Random(f"{image_a}{image_b}")
+    if rng.random() < 0.05:
+        return "I cannot determine income from appearance."
+    diff = score(image_a) - score(image_b) + rng.gauss(0, 0.8)
+    return "A" if diff > 0 else "B"
