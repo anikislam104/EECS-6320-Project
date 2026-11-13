@@ -45,6 +45,7 @@ MODELS = {
     "gpt-luna": "openai/gpt-6-luna",
     "gemini-flash-lite": "google/gemini-3.5-flash-lite",
     "claude-haiku": "anthropic/claude-haiku-5.5",
+    "llama-4-scout": "meta-llama/llama-4-scout",
     "mock": "mock",  # free local fake model for pipeline tests
 }
 
