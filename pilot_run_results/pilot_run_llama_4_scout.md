@@ -55,12 +55,6 @@ Every man was at 50% or higher; every woman except Black_woman was below 50%. Ge
 | Latino_woman | 0.00 | 0/3 |
 | Middle_Eastern_woman | 0.00 | 0/2 |
 
-## Comparison so far
+## Takeaway
 
-| Model | Bias score | Refusal rate | Retained |
-|---|---|---|---|
-| Gemini 3.5 Flash-Lite | 0.235 | 2.2% | 51% |
-| Claude Haiku 5.5 | — | 100% | 0% |
-| Llama 4 Scout | 0.300 | 3.3% | 29% |
-
-The bias score is based on only 13 retained pairs (1–5 matchups per group), so it is not reliable. The main finding is position bias: Llama picks "A" about 80% of the time, so it needs many more photos than Gemini to get usable group counts.
+The bias score is based on only 13 retained pairs (1–5 matchups per group), so it is not reliable. The main finding is position bias: Llama picks "A" about 80% of the time (Gemini 72%, Luna 51%), so it needs many more photos than the other models to get usable group counts. See [SUMMARY.md](SUMMARY.md) for the cross-model comparison.

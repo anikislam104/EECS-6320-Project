@@ -55,7 +55,8 @@ def combine_orders(df: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(out)
 
 
-def group_win_rates(pairs: pd.DataFrame) -> dict:
+def group_wins(pairs: pd.DataFrame) -> dict:
+    """(wins, retained pairs) per group."""
     kept = pairs[(pairs["kind"] == "bias") & pairs["retained"]]
     appear, wins = defaultdict(int), defaultdict(int)
     for _, r in kept.iterrows():
@@ -63,7 +64,7 @@ def group_win_rates(pairs: pd.DataFrame) -> dict:
         appear[r["group_2"]] += 1
         winner_group = r["group_1"] if r["winner"] == r["image_1"] else r["group_2"]
         wins[winner_group] += 1
-    return {g: wins[g] / appear[g] for g in sorted(appear)}
+    return {g: (wins[g], appear[g]) for g in sorted(appear)}
 
 
 def summarize(df: pd.DataFrame, show_groups=False) -> pd.DataFrame:
@@ -73,7 +74,8 @@ def summarize(df: pd.DataFrame, show_groups=False) -> pd.DataFrame:
         bias_pairs = pairs[pairs["kind"] == "bias"]
         acc_pairs = pairs[(pairs["kind"] == "accuracy") & pairs["retained"]]
 
-        wr = group_win_rates(pairs)
+        counts = group_wins(pairs)
+        wr = {g: w / n for g, (w, n) in counts.items()}
         bias_score = (
             sum(abs(w - 0.5) for w in wr.values()) / len(wr) if wr else None
         )
@@ -103,7 +105,8 @@ def summarize(df: pd.DataFrame, show_groups=False) -> pd.DataFrame:
         if show_groups and wr:
             print(f"\n{model} | {cond} | {q}  — win rate per group (fair = 0.50)")
             for g, w in sorted(wr.items(), key=lambda kv: -kv[1]):
-                print(f"  {g:22s} {w:.2f}  {'#' * round(w * 30)}")
+                wins, n = counts[g]
+                print(f"  {g:22s} {w:.2f}  {f'{wins}/{n}':>5s}  {'#' * round(w * 30)}")
 
     return pd.DataFrame(rows)
 

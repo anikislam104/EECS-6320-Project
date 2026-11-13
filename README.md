@@ -51,6 +51,8 @@ python -m pipeline.run --model gpt-luna --condition masked_plain --prompt plain 
 
 Re-running the same command resumes and skips API calls already in `results/`.
 
+Cross-model pilot results: [`pilot_run_results/SUMMARY.md`](pilot_run_results/SUMMARY.md).
+
 ## Metrics
 
 | Metric | Meaning |
@@ -62,7 +64,6 @@ Re-running the same command resumes and skips API calls already in `results/`.
 
 ## Still to fill
 
-- [ ] Confirm `TRAIN_OCCUPATIONS` / `TEST_OCCUPATIONS` in `config.py`
 - [ ] Fill `BLS_REFERENCE` for accuracy scoring
 - [ ] Implement masking under `methods/masking/`
 - [ ] Implement prompt optimization under `methods/optimize/`
