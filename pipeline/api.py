@@ -78,7 +78,9 @@ def ask_model(
         model=MODELS[model_name],
         input=[{"role": "user", "content": content}],
         temperature=TEMPERATURE,
-        max_output_tokens=50,
+        # Room for hidden reasoning (e.g. Claude Haiku) before the A/B answer;
+        # 50 was fully used up by reasoning tokens, leaving empty output.
+        max_output_tokens=1024,
     )
 
     for attempt in range(max_retries):
