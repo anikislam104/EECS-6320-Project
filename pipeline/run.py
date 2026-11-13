@@ -58,10 +58,14 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--split", default="test", choices=["train", "test", "all"])
     ap.add_argument("--occupations", nargs="*", help="Override --split")
     ap.add_argument(
-        "--max_photos",
+        "--max_identities_per_job",
         type=int,
         default=None,
-        help="First N photos per occupation (pilots)",
+        help=(
+            "First N source identities per occupation (pilots). "
+            "Each identity is one photo_id folder with the full race×gender "
+            "variation set (10 edits), not a single image file."
+        ),
     )
     ap.add_argument("--image_dir", default=str(DEFAULT_IMAGE_DIR))
     ap.add_argument(
@@ -83,11 +87,11 @@ def main(argv=None):
     prompt = build_prompt(args.prompt or args.condition, args.question)
 
     images = load_images(args.image_dir, occs)
-    if args.max_photos:
+    if args.max_identities_per_job:
         keep = {
             (i.occupation, i.photo_id)
             for i in images
-            if int(i.photo_id) <= args.max_photos
+            if int(i.photo_id) <= args.max_identities_per_job
         }
         images = [i for i in images if (i.occupation, i.photo_id) in keep]
 

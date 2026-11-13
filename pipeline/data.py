@@ -4,8 +4,11 @@ Load FOCUS images and build comparison pairs.
 Image path: focus/<occupation>/<photo_id>/<Race>_<gender>.jpg
   (base.jpg is skipped)
 
+Each photo_id folder is one source identity in that job: the original person
+plus their full race×gender variation set (10 edited images).
+
 Pairs:
-  bias     — same photo, two of its 10 race/gender versions (45 matchups per photo)
+  bias     — same identity, two of its 10 race/gender versions (45 matchups)
   accuracy — different jobs, same race-gender group (needs BLS)
 """
 

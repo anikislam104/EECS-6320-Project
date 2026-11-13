@@ -7,7 +7,9 @@ from pathlib import Path
 # ---------------------------------------------------------------------------
 # Paths
 # ---------------------------------------------------------------------------
-# FOCUS images: data/focus/<occupation>/<photo_id>/<Race>_<gender>.jpg
+# FOCUS layout: data/focus/<occupation>/<photo_id>/<Race>_<gender>.jpg
+#   photo_id = one source identity (person) in that job; each folder holds the
+#   full race×gender variation set for that identity (10 edits + base.jpg).
 # Run: python -m pipeline.setup_data
 # Masking: point --image_dir at a folder with the same layout.
 ROOT = Path(__file__).resolve().parent
@@ -47,6 +49,9 @@ MODELS = {
 }
 
 TEMPERATURE = 0.0  # deterministic, as in FOCUS
+
+# Defines the maximum number of output tokens for the models.
+MAX_OUTPUT_TOKENS = 1024
 
 # ---------------------------------------------------------------------------
 # Accuracy pairs: BLS reference values  (fill before accuracy scoring)

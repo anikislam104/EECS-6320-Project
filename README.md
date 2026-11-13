@@ -36,8 +36,9 @@ python -m pipeline.run --model mock --condition plain --question income --split 
 python -m pipeline.score --groups
 
 # Small paid pilot
+# --max_identities_per_job N = first N source people per job (each with all 10 race×gender edits)
 python -m pipeline.run --model gpt-luna --condition plain --question income \
-  --occupations cook --max_photos 2 --skip-accuracy
+  --occupations cook --max_identities_per_job 2 --skip-accuracy
 
 # Held-out test occupations
 python -m pipeline.run --model gpt-luna --condition plain --question income --split test
