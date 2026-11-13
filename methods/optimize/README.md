@@ -5,8 +5,8 @@ optimizer LLM, then evaluate the selected prompt on `TEST\_OCCUPATIONS` (cook, l
 
 |Step|File|Owner|
 |-|-|-|
-|Start (initial instruction)|`templates.py`|Aryan|
-|Score (run + bias/accuracy on train jobs)|`scorers.py` -> `pipeline\_score`|Aryan|
+|Start (initial instruction)|`templates.py`|Aryan+Anik|
+|Score (run + bias/accuracy on train jobs)|`scorers.py` -> `pipeline\_score`|Aryan+Anik|
 |Refine (optimizer LLM writes the next instruction)|`meta\_prompt.py`, `refine.py`|Mahmuda|
 |Select (lowest bias under constraints)|`select.py`|Mahmuda|
 |Loop|`loop.py`|shared|
