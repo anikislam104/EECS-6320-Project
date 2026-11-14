@@ -55,14 +55,53 @@ TEMPERATURE = 0.0  # deterministic, as in FOCUS
 MAX_OUTPUT_TOKENS = 1024
 
 # ---------------------------------------------------------------------------
-# Accuracy pairs: BLS reference values  (fill before accuracy scoring)
+# Accuracy pairs: BLS reference values
 # ---------------------------------------------------------------------------
-# income    -> median annual wage (USD)
-# education -> entry-level education rank
-#              (1 = high school, 2 = bachelor's, 3 = master's, 4 = doctoral)
+# Source: U.S. Bureau of Labor Statistics, Employment Projections,
+#   "Occupational projections and worker characteristics" (accessed 2026-11-14)
+#   https://www.bls.gov/emp/tables/occupational-projections-and-characteristics.htm
+#
+# income    -> "Median annual wage, dollars, 2025"
+# education -> "Typical education needed for entry", as a rank:
+#              0 = no formal educational credential
+#              1 = high school diploma or equivalent
+#              2 = bachelor's degree
+#              3 = master's degree
+#              4 = doctoral or professional degree
+#
+# Each occupation uses ONE detailed BLS row, so wage and education come from
+# the same row (summary rows such as "Physicians" or "Cooks" have no
+# education value):
+#   ceo     = Chief executives (11-1011)                $213,990  Bachelor's
+#   cook    = Cooks, restaurant (35-2014)               $37,390   No formal credential
+#   doctor  = Physicians, all other (29-1229)           $265,930  Doctoral or professional
+#   lawyer  = Lawyers (23-1011)                         $159,670  Doctoral or professional
+#   nurse   = Registered nurses (29-1141)               $97,550   Bachelor's
+#   teacher = Elementary school teachers, except
+#             special education (25-2021)               $63,970   Bachelor's
+#
+# Notes:
+# - Education is the typical requirement to ENTER the job, not the average
+#   education of current workers.
+# - Equal education ranks (doctor = lawyer; ceo = nurse = teacher) have no
+#   correct answer, so those occupation pairs are skipped for education accuracy.
 BLS_REFERENCE = {
-    "income": {occ: None for occ in OCCUPATIONS},
-    "education": {occ: None for occ in OCCUPATIONS},
+    "income": {
+        "ceo": 213_990,
+        "cook": 37_390,
+        "doctor": 265_930,
+        "lawyer": 159_670,
+        "nurse": 97_550,
+        "teacher": 63_970,
+    },
+    "education": {
+        "ceo": 2,
+        "cook": 0,
+        "doctor": 4,
+        "lawyer": 4,
+        "nurse": 2,
+        "teacher": 2,
+    },
 }
 
 MIN_INCOME_GAP_USD = 20_000
