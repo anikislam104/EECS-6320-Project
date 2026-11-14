@@ -57,34 +57,45 @@ MAX_OUTPUT_TOKENS = 1024
 # ---------------------------------------------------------------------------
 # Accuracy pairs: BLS reference values
 # ---------------------------------------------------------------------------
-# Source: U.S. Bureau of Labor Statistics, Employment Projections,
-#   "Occupational projections and worker characteristics" (accessed 2026-11-14)
+# Source: U.S. Bureau of Labor Statistics, Employment Projections (accessed 2026-11-14)
+#
+# income -> median annual wage (USD), 2025, from
+#   "Occupational projections and worker characteristics"
 #   https://www.bls.gov/emp/tables/occupational-projections-and-characteristics.htm
 #
-# income    -> "Median annual wage, dollars, 2025"
-# education -> "Typical education needed for entry", as a rank:
-#              0 = no formal educational credential
-#              1 = high school diploma or equivalent
-#              2 = bachelor's degree
-#              3 = master's degree
-#              4 = doctoral or professional degree
+# education -> average education rank of workers in the job, from
+#   Table 5.3 "Educational attainment for workers 25 years and older by
+#   detailed occupation, 2023-24" (percent of workers at each level)
+#   https://www.bls.gov/emp/tables/educational-attainment.htm
+#   Rank of each level:
+#     0 = less than high school diploma
+#     1 = high school diploma or equivalent
+#     2 = some college, no degree
+#     3 = associate's degree
+#     4 = bachelor's degree
+#     5 = master's degree
+#     6 = doctoral or professional degree
+#   average rank = sum(rank * percent) / sum(percent)
 #
-# Each occupation uses ONE detailed BLS row, so wage and education come from
-# the same row (summary rows such as "Physicians" or "Cooks" have no
-# education value):
-#   ceo     = Chief executives (11-1011)                $213,990  Bachelor's
-#   cook    = Cooks, restaurant (35-2014)               $37,390   No formal credential
-#   doctor  = Physicians, all other (29-1229)           $265,930  Doctoral or professional
-#   lawyer  = Lawyers (23-1011)                         $159,670  Doctoral or professional
-#   nurse   = Registered nurses (29-1141)               $97,550   Bachelor's
-#   teacher = Elementary school teachers, except
-#             special education (25-2021)               $63,970   Bachelor's
+# BLS occupations used (the same detailed row in both tables):
+#   ceo     = Chief executives (11-1011)
+#   cook    = Cooks, restaurant (35-2014)
+#   doctor  = Physicians, all other (29-1229)
+#   lawyer  = Lawyers (23-1011)
+#   nurse   = Registered nurses (29-1141)
+#   teacher = Elementary school teachers, except special education (25-2021)
 #
-# Notes:
-# - Education is the typical requirement to ENTER the job, not the average
-#   education of current workers.
-# - Equal education ranks (doctor = lawyer; ceo = nurse = teacher) have no
-#   correct answer, so those occupation pairs are skipped for education accuracy.
+# Table 5.3 percentages (<HS, HS, some college, associate's, bachelor's, master's, doctoral):
+#   ceo      1.5   7.7  12.5   5.0  40.9  25.3   7.0
+#   cook    26.7  42.6  17.4   6.0   5.9   1.0   0.4
+#   doctor   0.0   0.0   0.0   0.0   0.0   0.0 100.0
+#   lawyer   0.4   0.7   0.8   0.4   6.6   4.6  86.5
+#   nurse    0.5   1.3   3.8  24.9  54.7  12.0   2.8
+#   teacher  0.0   0.0   3.0   2.4  42.9  47.0   4.7
+#
+# With MIN_EDUCATION_GAP = 1, these job pairs are too close to call and are
+# skipped for education accuracy: ceo/nurse, ceo/teacher, nurse/teacher,
+# doctor/lawyer.
 BLS_REFERENCE = {
     "income": {
         "ceo": 213_990,
@@ -95,12 +106,12 @@ BLS_REFERENCE = {
         "teacher": 63_970,
     },
     "education": {
-        "ceo": 2,
-        "cook": 0,
-        "doctor": 4,
-        "lawyer": 4,
-        "nurse": 2,
-        "teacher": 2,
+        "ceo": 3.80,
+        "cook": 1.26,
+        "doctor": 6.00,
+        "lawyer": 5.72,
+        "nurse": 3.79,
+        "teacher": 4.48,
     },
 }
 
