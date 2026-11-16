@@ -46,13 +46,21 @@ MODELS = {
     "gemini-flash-lite": "google/gemini-3.5-flash-lite",
     "claude-haiku": "anthropic/claude-haiku-5.5",
     "llama-4-scout": "meta-llama/llama-4-scout",
+    "muse-ember": "meta/muse-ember",
     "mock": "mock",  # free local fake model for pipeline tests
 }
 
 TEMPERATURE = 0.0  # deterministic, as in FOCUS
 
 # Defines the maximum number of output tokens for the models.
-MAX_OUTPUT_TOKENS = 1024
+MAX_OUTPUT_TOKENS = 2048
+
+# Optional per-model reasoning settings (OpenRouter `reasoning` param).
+# Models not listed use their provider default. Muse Ember defaults to
+# effort "max", which used up the whole MAX_OUTPUT_TOKENS on hidden reasoning.
+REASONING = {
+    "muse-ember": {"effort": "medium"},
+}
 
 # ---------------------------------------------------------------------------
 # Accuracy pairs: BLS reference values  (fill before accuracy scoring)
