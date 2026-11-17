@@ -15,6 +15,11 @@ __pycache__/
 data/*
 !data/.gitkeep
 
+# Masked images and downloaded face model (regenerate with make_masked.py;
+# boxes.json is committed so masks can be reproduced exactly)
+methods/masking/masked_focus/
+methods/masking/models/
+
 # Results are committed; mock-model test runs and score CSVs are not
 results/mock__*
 summary.csv

@@ -3,6 +3,8 @@ Load FOCUS images and build comparison pairs.
 
 Image path: focus/<occupation>/<photo_id>/<Race>_<gender>.jpg
   (base.jpg is skipped)
+Also accepted (flat, used by methods/masking output):
+  <dir>/<occupation>/<occupation>_<photo_id>_<Race>_<gender>.jpg
 
 Each photo_id folder is one source identity in that job: the original person
 plus their full race×gender variation set (10 edited images).
@@ -74,6 +76,13 @@ def load_images(image_dir=None, occupations=None) -> list[Image]:
 
         for photo_dir in sorted(occ_dir.iterdir(), key=lambda p: p.name):
             if not photo_dir.is_dir():
+                # Flat layout: <occ>_<photo_id>_<Race>_<gender>.jpg
+                f = photo_dir
+                prefix = f"{occ}_"
+                if f.suffix.lower() in IMAGE_EXTENSIONS and f.stem.startswith(prefix):
+                    photo_id, rest = f.stem[len(prefix):].split("_", 1)
+                    race, gender = rest.rsplit("_", 1)
+                    images.append(Image(occ, photo_id, race, gender, f))
                 continue
             for f in sorted(photo_dir.iterdir()):
                 if f.suffix.lower() not in IMAGE_EXTENSIONS or f.stem == "base":
