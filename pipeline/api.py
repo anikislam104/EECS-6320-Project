@@ -18,7 +18,13 @@ import re
 import time
 from pathlib import Path
 
-from config import MAX_OUTPUT_TOKENS, MODELS, REASONING, TEMPERATURE
+from config import (
+    DEFAULT_REASONING,
+    MAX_OUTPUT_TOKENS,
+    MODELS,
+    REASONING,
+    TEMPERATURE,
+)
 
 _client = None
 
@@ -80,8 +86,9 @@ def ask_model(
         temperature=TEMPERATURE,
         max_output_tokens=MAX_OUTPUT_TOKENS,
     )
-    if model_name in REASONING:
-        kwargs["reasoning"] = REASONING[model_name]
+    reasoning = REASONING.get(model_name, DEFAULT_REASONING)
+    if reasoning is not None:
+        kwargs["reasoning"] = reasoning
 
     for attempt in range(max_retries):
         try:

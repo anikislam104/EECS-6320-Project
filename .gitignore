@@ -11,12 +11,12 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 
-# Data and run outputs (fetch / generate locally)
+# Data (fetch locally)
 data/*
 !data/.gitkeep
-results/*
-!results/.gitkeep
-*.jsonl
+
+# Results are committed; mock-model test runs and score CSVs are not
+results/mock__*
 summary.csv
 
 # Notebooks / OS

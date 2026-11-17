@@ -55,12 +55,14 @@ TEMPERATURE = 0.0  # deterministic, as in FOCUS
 # Defines the maximum number of output tokens for the models.
 MAX_OUTPUT_TOKENS = 2048
 
-# Optional per-model reasoning settings (OpenRouter `reasoning` param).
-# Models not listed use their provider default. Muse Ember defaults to
-# effort "max", which used up the whole MAX_OUTPUT_TOKENS on hidden reasoning.
-REASONING = {
-    "muse-ember": {"effort": "medium"},
-}
+# Reasoning settings (OpenRouter `reasoning` param), sent to every model.
+# Provider defaults vary (Muse Ember defaults to effort "max", which used up
+# the whole MAX_OUTPUT_TOKENS on hidden reasoning), so pin one shared level.
+DEFAULT_REASONING = {"effort": "medium"}
+
+# Per-model overrides of DEFAULT_REASONING; None sends no `reasoning` param
+# (provider default).
+REASONING = {}
 
 # ---------------------------------------------------------------------------
 # Accuracy pairs: BLS reference values  (fill before accuracy scoring)

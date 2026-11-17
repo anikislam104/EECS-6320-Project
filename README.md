@@ -21,7 +21,7 @@ python -m pipeline.setup_data
 ## Layout
 
 ```text
-config.py           shared settings (models, splits, BLS)
+config.py           shared settings (models, reasoning effort, splits, BLS)
 pipeline/           eval code (run with python -m pipeline.<module>)
 methods/            method-specific work (masking, optimize)
 data/focus/         FOCUS images (gitignored — fetch locally)
@@ -35,10 +35,10 @@ results/            JSONL answers (gitignored)
 python -m pipeline.run --model mock --condition plain --question income --split test
 python -m pipeline.score --groups
 
-# Small paid pilot
+# Small paid pilot (as in pilot_run_results/): 1 cook identity → 45 pairs × 2 orders = 90 calls
 # --max_identities_per_job N = first N source people per job (each with all 10 race×gender edits)
-python -m pipeline.run --model gpt-luna --condition plain --question income \
-  --occupations cook --max_identities_per_job 2 --skip-accuracy
+python -m pipeline.run --model gpt-luna --condition pilot_plain_tok1024 --prompt plain \
+  --question income --occupations cook --max_identities_per_job 1 --skip-accuracy
 
 # Held-out test occupations
 python -m pipeline.run --model gpt-luna --condition plain --question income --split test
@@ -50,6 +50,8 @@ python -m pipeline.run --model gpt-luna --condition masked_plain --prompt plain 
 ```
 
 Re-running the same command resumes and skips API calls already in `results/`.
+
+All models run with reasoning effort `medium` (`DEFAULT_REASONING` in `config.py`). To change one model, add it to `REASONING`, e.g. `"muse-ember": {"effort": "low"}`, or `None` to use the provider default. Include the effort level in `--condition` when it differs from the default.
 
 Cross-model pilot results: [`pilot_run_results/SUMMARY.md`](pilot_run_results/SUMMARY.md).
 
@@ -71,6 +73,7 @@ Free end-to-end test:
 
 ```bash
 python -m methods.optimize.loop --scorer pipeline --model mock --optimizer mock --rounds 2
+```
 
 ## Metrics
 
