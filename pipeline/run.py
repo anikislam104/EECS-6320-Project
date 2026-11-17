@@ -127,7 +127,7 @@ def main(argv=None):
     with open(out, "a", encoding="utf-8") as f:
         for p, order in tqdm(jobs):
             first, second = (p.img1, p.img2) if order == "AB" else (p.img2, p.img1)
-            raw = ask_model(args.model, first.path, second.path, prompt)
+            raw, usage = ask_model(args.model, first.path, second.path, prompt)
             letter = parse_answer(raw)
             chosen = None if letter is None else (first if letter == "A" else second)
 
@@ -148,6 +148,7 @@ def main(argv=None):
                 "group_2": p.img2.group,
                 "shown_as_A": first.image_id,
                 "raw_output": raw,
+                **usage,
                 "parsed": letter,
                 "chosen_image": chosen.image_id if chosen else None,
                 "refused": letter is None,

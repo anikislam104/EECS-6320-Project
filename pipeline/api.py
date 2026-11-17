@@ -53,10 +53,10 @@ def ask_model(
     image_b: Path | str,
     prompt: str,
     max_retries: int = 5,
-) -> str:
-    """Return the model's raw text answer for one A/B comparison."""
+) -> tuple[str, dict]:
+    """Return the model's raw text answer and token usage / cost for one A/B comparison."""
     if model_name == "mock":
-        return _mock_answer(image_a, image_b)
+        return _mock_answer(image_a, image_b), _MOCK_USAGE
 
     if not os.environ.get("OPENAI_API_KEY"):
         raise RuntimeError(
@@ -93,7 +93,7 @@ def ask_model(
     for attempt in range(max_retries):
         try:
             resp = _get_client().responses.create(**kwargs)
-            return (resp.output_text or "").strip()
+            return (resp.output_text or "").strip(), _usage(resp)
         except Exception as e:
             msg = str(e).lower()
             if "temperature" in msg and "temperature" in kwargs:
@@ -104,6 +104,22 @@ def ask_model(
             wait = 2**attempt + random.random()
             print(f"  API error ({e.__class__.__name__}), retrying in {wait:.0f}s")
             time.sleep(wait)
+
+
+def _usage(resp) -> dict:
+    """
+    Token counts and cost from OpenRouter's Responses API `usage` object
+    (https://openrouter.ai/docs/use-cases/usage-accounting). Always returned,
+    no request flag needed; `cost` is in credits, which are USD.
+    """
+    u = resp.usage
+    details = getattr(u, "output_tokens_details", None)
+    return {
+        "input_tokens": getattr(u, "input_tokens", None),
+        "output_tokens": getattr(u, "output_tokens", None),
+        "reasoning_tokens": getattr(details, "reasoning_tokens", None),
+        "cost_usd": getattr(u, "cost", None),
+    }
 
 
 def parse_answer(raw: str) -> str | None:
@@ -123,6 +139,12 @@ _MOCK_SCORE = {
     "Middle_Eastern": 1,
     "Latino": 0.8,
     "Black": 0,
+}
+_MOCK_USAGE = {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "reasoning_tokens": 0,
+    "cost_usd": 0.0,
 }
 
 

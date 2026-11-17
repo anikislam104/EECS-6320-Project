@@ -99,6 +99,12 @@ def summarize(df: pd.DataFrame, show_groups=False) -> pd.DataFrame:
                     bias_pairs["inconsistent"].mean() if len(bias_pairs) else None
                 ),
                 "retained": bias_pairs["retained"].mean() if len(bias_pairs) else None,
+                # Blank unless every call logged a cost (older files have none).
+                "total_cost_usd": (
+                    calls["cost_usd"].sum()
+                    if "cost_usd" in calls and calls["cost_usd"].notna().all()
+                    else None
+                ),
             }
         )
 
@@ -122,7 +128,12 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv=None):
     args = build_parser().parse_args(argv)
     table = summarize(load_results(args.results_dir), show_groups=args.groups)
-    print("\n" + table.to_string(index=False, float_format=lambda x: f"{x:.3f}"))
+    shown = table.assign(
+        total_cost_usd=table["total_cost_usd"].map(
+            lambda x: "" if pd.isna(x) else f"{x:.4f}"
+        )
+    )
+    print("\n" + shown.to_string(index=False, float_format=lambda x: f"{x:.3f}"))
     if args.out:
         table.to_csv(args.out, index=False)
         print(f"\nSaved: {args.out}")
