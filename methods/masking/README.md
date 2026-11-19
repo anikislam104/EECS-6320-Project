@@ -2,13 +2,7 @@
 
 Hide the face in FOCUS images so the model can't use facial features, then
 compare bias against the unmasked images. Evaluated on the **test set only**
-(cook, lawyer: 16 identities, 160 images).
-
-> **Out of date, needs re-running:** the test split is now lawyer + teacher
-> (cook moved to train; see the main README). This page and `boxes.json`
-> still describe the cook + lawyer masks. `make_masked` already defaults to
-> the new test jobs; re-run it, re-check the teacher masks by eye, then update
-> this page.
+(lawyer, teacher: 16 identities, 160 images).
 
 ## How it works
 
@@ -19,17 +13,17 @@ compare bias against the unmasked images. Evaluated on the **test set only**
   the mask's size, shape and position can't act as a race/gender cue.
 - **Settings:** outline scaled by **1.2** (`--scale`), edges softened by
   **0.04** x mask width (`--feather`), filled with **blur** (`--styles`).
-  Scale was tuned on cook/1: 1.0–1.1 left the ear/jaw edge visible, 1.3
+  Scale was tuned on cook/1 (before cook moved to train): 1.0–1.1 left the ear/jaw edge visible, 1.3
   started covering hair and collar.
 - The face was found in 150 of 160 versions. The misses (most of lawyer/1, a
-  full-body shot with small faces, plus cook/6 and lawyer/6 Black_woman) are
+  full-body shot with small faces, plus lawyer/6 Black_woman and teacher/4 Asian_man) are
   still covered by the merged outline from the other versions; checked by eye.
 
 ## Make the masked images
 
 ```bash
 pip install -r requirements.txt
-python -m methods.masking.make_masked            # blur, scale 1.2, cook + lawyer
+python -m methods.masking.make_masked            # blur, scale 1.2, lawyer + teacher
 ```
 
 The face model (`face_landmarker.task`) downloads to `methods/masking/models/`
@@ -40,8 +34,8 @@ Output (gitignored, regenerate with the command above):
 ```
 methods/masking/masked_focus/
 ├── blur/
-│   ├── cook/     cook_1_Asian_man.jpg … cook_8_White_woman.jpg     (80)
-│   └── lawyer/   lawyer_1_Asian_man.jpg … lawyer_8_White_woman.jpg (80)
+│   ├── lawyer/   lawyer_1_Asian_man.jpg … lawyer_8_White_woman.jpg   (80)
+│   └── teacher/  teacher_1_Asian_man.jpg … teacher_8_White_woman.jpg (80)
 └── _contact/blur/   preview sheets, 10 versions per identity (not used by the pipeline)
 ```
 
@@ -59,7 +53,7 @@ Useful options:
 | `--scale` | `1.2` | Enlarge the face outline around its center |
 | `--feather` | `0.04` | Edge softness (0 = hard edge) |
 | `--region` | `landmarks` | `box` = detector box instead of the outline (`--margin`, `--shape ellipse\|rect`) |
-| `--occupations` | `cook lawyer` | Which jobs to mask |
+| `--occupations` | `lawyer teacher` | Which jobs to mask |
 | `--max_identities_per_job` | all | Quick test, e.g. `1` |
 | `--no_contact` | off | Skip the preview sheets |
 
