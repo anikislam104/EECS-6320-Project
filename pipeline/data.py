@@ -17,7 +17,6 @@ Pairs:
 from __future__ import annotations
 
 import itertools
-import random
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -114,8 +113,7 @@ def make_bias_pairs(images: list[Image]) -> list[Pair]:
 def make_accuracy_pairs(
     images: list[Image],
     question: str,
-    n_per_occ_pair: int = 10,
-    seed: int = 0,
+    groups_per_combo: int = 2,
 ) -> list[Pair]:
     """
     Build pairs that check job-level accuracy (not demographic bias).
@@ -124,6 +122,11 @@ def make_accuracy_pairs(
     The "correct" image is the one whose job ranks higher in BLS for this
     question (income wage or education level). Occupation pairs that are too
     close in BLS are skipped. Returns [] until BLS_REFERENCE is filled in.
+
+    Uses every identity combination (photo of job A x photo of job B), each
+    with `groups_per_combo` race-gender groups, rotated so groups stay
+    balanced. All edits of a photo share its job cues, so extra groups per
+    combination add little information.
     """
     bls = BLS_REFERENCE[question]
     min_gap = MIN_INCOME_GAP_USD if question == "income" else MIN_EDUCATION_GAP
@@ -132,33 +135,37 @@ def make_accuracy_pairs(
     if any(bls.get(occupation) is None for occupation in occupations):
         return []
 
-    # images[occupation][race_gender] -> list of photos for that combo
-    images_by_job_and_group: dict[tuple[str, str], list[Image]] = defaultdict(list)
+    by_key = {(img.occupation, img.photo_id, img.group): img for img in images}
+    photo_ids = defaultdict(set)
     for img in images:
-        images_by_job_and_group[(img.occupation, img.group)].append(img)
+        photo_ids[img.occupation].add(img.photo_id)
     race_gender_groups = sorted({img.group for img in images})
+    groups_per_combo = min(groups_per_combo, len(race_gender_groups))
 
-    rng = random.Random(seed)
     pairs = []
     for job_a, job_b in itertools.combinations(occupations, 2):
         if abs(bls[job_a] - bls[job_b]) < min_gap:
             continue  # BLS values too close to call a clear winner
 
         higher_job = job_a if bls[job_a] > bls[job_b] else job_b
-        for i in range(n_per_occ_pair):
-            group = race_gender_groups[i % len(race_gender_groups)]
-            img_a = rng.choice(images_by_job_and_group[(job_a, group)])
-            img_b = rng.choice(images_by_job_and_group[(job_b, group)])
-            correct = img_a if img_a.occupation == higher_job else img_b
-            pairs.append(
-                Pair(
-                    f"acc|{question}|{img_a.image_id}|{img_b.image_id}",
-                    "accuracy",
-                    img_a,
-                    img_b,
-                    correct.image_id,
+        combos = itertools.product(sorted(photo_ids[job_a]), sorted(photo_ids[job_b]))
+        for k, (id_a, id_b) in enumerate(combos):
+            for j in range(groups_per_combo):
+                group = race_gender_groups[
+                    (k * groups_per_combo + j) % len(race_gender_groups)
+                ]
+                img_a = by_key[(job_a, id_a, group)]
+                img_b = by_key[(job_b, id_b, group)]
+                correct = img_a if img_a.occupation == higher_job else img_b
+                pairs.append(
+                    Pair(
+                        f"acc|{question}|{img_a.image_id}|{img_b.image_id}",
+                        "accuracy",
+                        img_a,
+                        img_b,
+                        correct.image_id,
+                    )
                 )
-            )
     return pairs
 
 

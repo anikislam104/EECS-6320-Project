@@ -73,6 +73,12 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Only run bias pairs (skip BLS accuracy pairs)",
     )
+    ap.add_argument(
+        "--acc_groups",
+        type=int,
+        default=2,
+        help="Accuracy pairs per identity combination, one per race-gender group (1-10)",
+    )
     return ap
 
 
@@ -97,7 +103,7 @@ def main(argv=None):
 
     pairs = make_bias_pairs(images)
     if not args.skip_accuracy:
-        acc = make_accuracy_pairs(images, args.question)
+        acc = make_accuracy_pairs(images, args.question, args.acc_groups)
         if not acc and len(occs) > 1:
             print("Note: no accuracy pairs (BLS_REFERENCE in config.py not filled yet).")
         pairs += acc

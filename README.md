@@ -39,8 +39,10 @@ python -m pipeline.score --groups
 # Paid pilot on training jobs only: 1 identity per train job → 180 bias + 60 income
 # accuracy pairs, × 2 orders = 480 calls. Use a new --condition name per pilot setting.
 # --max_identities_per_job N = first N source people per job (each with all 10 race×gender edits)
+# --acc_groups 10 = all race-gender groups per identity combination (default 2), to check
+#   whether accuracy answers change with the face shown
 python -m pipeline.run --model gpt-luna --condition pilot2_plain_neutral --prompt plain_neutral \
-  --question income --split train --max_identities_per_job 1
+  --question income --split train --max_identities_per_job 1 --acc_groups 10
 
 # Held-out test occupations
 python -m pipeline.run --model gpt-luna --condition plain --question income --split test

@@ -55,4 +55,4 @@ Accuracy pairs only compare jobs within the same split (train: ceo, cook, doctor
 - **Income:** none. The closest train pair is ceo/doctor ($51,940); the test pair is lawyer/teacher ($87,630).
 - **Education:** only ceo/nurse (0.01, train). The test pair is lawyer/teacher (1.14).
 
-So train has 6 income and 5 education job pairs (10 accuracy pairs each, one per race-gender group); test has 1 of each.
+So train has 6 income and 5 education job pairs; test has 1 of each. Each job pair gives 128 accuracy pairs: 8 × 8 identity combinations × 2 race-gender groups (`--acc_groups`).
