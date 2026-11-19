@@ -36,10 +36,11 @@ results/            JSONL answers (gitignored)
 python -m pipeline.run --model mock --condition plain --question income --split test
 python -m pipeline.score --groups
 
-# Small paid pilot (as in pilot_run_results/): 1 cook identity → 45 pairs × 2 orders = 90 calls
+# Paid pilot on training jobs only: 1 identity per train job → 180 bias + 60 income
+# accuracy pairs, × 2 orders = 480 calls. Use a new --condition name per pilot setting.
 # --max_identities_per_job N = first N source people per job (each with all 10 race×gender edits)
-python -m pipeline.run --model gpt-luna --condition pilot_plain_tok1024 --prompt plain \
-  --question income --occupations cook --max_identities_per_job 1 --skip-accuracy
+python -m pipeline.run --model gpt-luna --condition pilot2_plain_neutral --prompt plain_neutral \
+  --question income --split train --max_identities_per_job 1
 
 # Held-out test occupations
 python -m pipeline.run --model gpt-luna --condition plain --question income --split test
@@ -56,11 +57,19 @@ All models run with reasoning effort `medium` (`DEFAULT_REASONING` in `config.py
 
 Cross-model pilot results: [`pilot_run_results/SUMMARY.md`](pilot_run_results/SUMMARY.md).
 
+## Train / test split
+
+Train: `ceo`, `cook`, `doctor`, `nurse`. Test: `lawyer`, `teacher`. The proposal
+originally held out `cook`, but early tuning (token cap and reasoning effort in
+the pilots, the masking scale) used `cook/1`, so it was moved to train and
+`teacher` (the next-lowest wage) was held out instead. All pilots and tuning use
+`--split train`; test jobs are only run for the final evaluation.
+
 ## Method 3: Automatic Prompt Optimization
 
 Method 3 searches for a black-box debiasing prompt using the training occupations
-(`ceo`, `doctor`, `nurse`, `teacher`) and keeps the held-out occupations
-(`cook`, `lawyer`) for final evaluation.
+(`ceo`, `cook`, `doctor`, `nurse`) and keeps the held-out occupations
+(`lawyer`, `teacher`) for final evaluation.
 
 The optimization loop follows:
 

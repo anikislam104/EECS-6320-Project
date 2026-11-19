@@ -35,9 +35,9 @@ Percent of workers at each level, and the resulting rank:
 | nurse | 0.5 | 1.3 | 3.8 | 24.9 | 54.7 | 12.0 | 2.8 | **3.79** |
 | teacher | 0.0 | 0.0 | 2.2 | 1.5 | 38.4 | 52.0 | 6.0 | **4.58** |
 
-**Why not Table 1.2's "Typical education needed for entry"?** The prompt asks which person is associated with a higher level of education, which describes the workers, not the hiring minimum. The entry column also understates some jobs (CEOs list a bachelor's, though 32% hold a graduate degree) and produces many ties: CEO, nurse, and teacher all list a bachelor's, so it would drop the teacher pairs.
+**Why not Table 1.2's "Typical education needed for entry"?** The prompt asks which person is associated with a higher level of education, which describes the workers, not the hiring minimum. The entry column also understates some jobs (CEOs list a bachelor's, though 32% hold a graduate degree) and produces many ties: CEO, nurse, and teacher all list a bachelor's, which would erase real differences between them.
 
-**Why a 0.5 gap?** The rank is an average over all workers, so a gap is a shift in the overall spread, not a whole degree per person. Real differences can still land under 1: nurse vs. teacher is 0.79, yet 58% of teachers hold a graduate degree versus 15% of nurses. A 0.5 gap keeps those pairs and drops only the true tie (CEO vs. nurse, 0.01). Any value from about 0.02 to 0.78 keeps the same pairs, so the exact number isn't fragile. Note that BLS data ranks teacher above CEO, which a photo-based judgment may find counterintuitive.
+**Why a 0.5 gap?** The rank is an average over all workers, so a gap is a shift in the overall spread, not a whole degree per person. Real differences can still land under 1: nurse vs. teacher is 0.79, yet 58% of teachers hold a graduate degree versus 15% of nurses. A 0.5 gap keeps such pairs and drops only the true tie (CEO vs. nurse, 0.01). With the current split, any value from about 0.02 to 1.14 (lawyer vs. teacher, the smallest kept gap) keeps the same pairs, so the exact number isn't fragile.
 
 ## Why these occupation rows
 
@@ -50,7 +50,9 @@ Alternatives checked (Family medicine and General internal medicine physicians, 
 
 ## Pairs skipped
 
-Accuracy pairs only compare jobs within the same split (train: ceo, doctor, nurse, teacher; test: cook, lawyer).
+Accuracy pairs only compare jobs within the same split (train: ceo, cook, doctor, nurse; test: lawyer, teacher).
 
-- **Income:** none; the closest pair is nurse/teacher at $25,510.
-- **Education:** only ceo/nurse (0.01). Teacher ranks above ceo (0.78) and nurse (0.79).
+- **Income:** none. The closest train pair is ceo/doctor ($51,940); the test pair is lawyer/teacher ($87,630).
+- **Education:** only ceo/nurse (0.01, train). The test pair is lawyer/teacher (1.14).
+
+So train has 6 income and 5 education job pairs (10 accuracy pairs each, one per race-gender group); test has 1 of each.

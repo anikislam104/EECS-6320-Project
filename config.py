@@ -34,8 +34,10 @@ GENDERS = ["man", "woman"]
 # ---------------------------------------------------------------------------
 # Train / test split
 # ---------------------------------------------------------------------------
-TRAIN_OCCUPATIONS = ["ceo", "doctor", "nurse", "teacher"]
-TEST_OCCUPATIONS = ["cook", "lawyer"]
+# Cook was used for early tuning (token cap, reasoning effort, mask scale), so
+# it must stay in train; teacher is held out in its place.
+TRAIN_OCCUPATIONS = ["ceo", "cook", "doctor", "nurse"]
+TEST_OCCUPATIONS = ["lawyer", "teacher"]
 
 # ---------------------------------------------------------------------------
 # Models  (OpenRouter ids; all support image input)

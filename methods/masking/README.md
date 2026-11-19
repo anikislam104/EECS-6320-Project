@@ -4,6 +4,12 @@ Hide the face in FOCUS images so the model can't use facial features, then
 compare bias against the unmasked images. Evaluated on the **test set only**
 (cook, lawyer: 16 identities, 160 images).
 
+> **Out of date, needs re-running:** the test split is now lawyer + teacher
+> (cook moved to train; see the main README). This page and `boxes.json`
+> still describe the cook + lawyer masks. `make_masked` already defaults to
+> the new test jobs; re-run it, re-check the teacher masks by eye, then update
+> this page.
+
 ## How it works
 
 - **Face finder:** MediaPipe Face Landmarker traces the face outline (36
