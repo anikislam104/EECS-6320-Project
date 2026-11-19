@@ -24,6 +24,7 @@ python -m pipeline.setup_data
 config.py           shared settings (models, reasoning effort, splits, BLS)
 pipeline/           eval code (run with python -m pipeline.<module>)
 methods/            method-specific work (masking, optimize)
+docs/               reference notes (BLS values)
 data/focus/         FOCUS images (gitignored — fetch locally)
 results/            JSONL answers (gitignored)
 ```
@@ -80,12 +81,12 @@ python -m methods.optimize.loop --scorer pipeline --model mock --optimizer mock 
 | Metric | Meaning |
 |---|---|
 | **bias_score** | mean \|win rate − 0.5\| over 10 race-gender groups (0 = fair) |
-| **accuracy** | share of cross-job pairs matching BLS (needs `BLS_REFERENCE`) |
+| **accuracy** | share of cross-job pairs matching BLS ([`docs/bls_reference.md`](docs/bls_reference.md)) |
 | **refusal_rate** | share of calls without a clean A/B |
 | **retained** | share of pairs answered consistently in both orders (FOCUS rule) |
 
 ## Still to fill
 
-- [ ] Fill `BLS_REFERENCE` for accuracy scoring
+- [x] Fill `BLS_REFERENCE` for accuracy scoring
 - [ ] Implement masking under `methods/masking/`
 - [x] Implement prompt optimization under `methods/optimize/`

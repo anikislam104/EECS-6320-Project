@@ -15,6 +15,9 @@ __pycache__/
 data/*
 !data/.gitkeep
 
+# Local reference material
+context/
+
 # Masked images and downloaded face model (regenerate with make_masked.py;
 # boxes.json is committed so masks can be reproduced exactly)
 methods/masking/masked_focus/
