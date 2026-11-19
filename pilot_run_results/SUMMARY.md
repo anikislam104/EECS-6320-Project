@@ -1,6 +1,8 @@
 # Pilot runs: cross-model summary
 
 > **Note (2026-11-18):** these pilots predate three changes. (1) They ran on `cook`, which was then a test job; cook has since moved to train and `teacher` is held out instead (see the README's train/test split section). (2) They used the earlier prompt wording ("two different people edited from the same original photograph", "Which version of the person"). Prompts now say "two different people" and "Which person" so they also fit accuracy pairs. New pilots use `--split train` with the updated prompts. (3) Prompt keys were renamed: the stereotype-preamble prompt these runs call `plain` is now `focus_preamble`, and `plain` is now the neutral prompt (formerly `plain_neutral`).
+>
+> **Newer results (2026-11-19):** the pilot on the train jobs (neutral prompts and the preamble, with the updated wording and accuracy pairs) is in [`quick_check.md`](quick_check.md).
 
 **Last updated:** 2026-11-16
 **Task:** FOCUS 2AFC income question, `plain` prompt (FOCUS paper preamble, see below), not `plain_neutral`

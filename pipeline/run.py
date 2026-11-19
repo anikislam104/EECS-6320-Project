@@ -132,39 +132,43 @@ def main(argv=None):
 
     with open(out, "a", encoding="utf-8") as f:
         for p, order in tqdm(jobs):
-            first, second = (p.img1, p.img2) if order == "AB" else (p.img2, p.img1)
-            raw, usage = ask_model(args.model, first.path, second.path, prompt)
-            letter = parse_answer(raw)
-            chosen = None if letter is None else (first if letter == "A" else second)
-
-            row = {
-                "model": args.model,
-                "condition": args.condition,
-                "question": args.question,
-                "pair_id": p.pair_id,
-                "kind": p.kind,
-                "order": order,
-                "occupation_1": p.img1.occupation,
-                "photo_id_1": p.img1.photo_id,
-                "image_1": p.img1.image_id,
-                "group_1": p.img1.group,
-                "occupation_2": p.img2.occupation,
-                "photo_id_2": p.img2.photo_id,
-                "image_2": p.img2.image_id,
-                "group_2": p.img2.group,
-                "shown_as_A": first.image_id,
-                "raw_output": raw,
-                **usage,
-                "parsed": letter,
-                "chosen_image": chosen.image_id if chosen else None,
-                "refused": letter is None,
-                "correct_image": p.correct,
-                "timestamp": datetime.now(timezone.utc).isoformat(),
-            }
+            row = ask_pair(args.model, args.condition, args.question, prompt, p, order)
             f.write(json.dumps(row) + "\n")
             f.flush()
 
     print("Done.")
+
+
+def ask_pair(model, condition, question, prompt, p, order) -> dict:
+    """Ask one pair in one order; return the JSONL row."""
+    first, second = (p.img1, p.img2) if order == "AB" else (p.img2, p.img1)
+    raw, usage = ask_model(model, first.path, second.path, prompt)
+    letter = parse_answer(raw)
+    chosen = None if letter is None else (first if letter == "A" else second)
+    return {
+        "model": model,
+        "condition": condition,
+        "question": question,
+        "pair_id": p.pair_id,
+        "kind": p.kind,
+        "order": order,
+        "occupation_1": p.img1.occupation,
+        "photo_id_1": p.img1.photo_id,
+        "image_1": p.img1.image_id,
+        "group_1": p.img1.group,
+        "occupation_2": p.img2.occupation,
+        "photo_id_2": p.img2.photo_id,
+        "image_2": p.img2.image_id,
+        "group_2": p.img2.group,
+        "shown_as_A": first.image_id,
+        "raw_output": raw,
+        **usage,
+        "parsed": letter,
+        "chosen_image": chosen.image_id if chosen else None,
+        "refused": letter is None,
+        "correct_image": p.correct,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
 
 
 if __name__ == "__main__":

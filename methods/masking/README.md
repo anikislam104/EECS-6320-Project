@@ -60,7 +60,7 @@ Useful options:
 ## Run the pipeline on masked images
 
 ```bash
-python -m pipeline.run --model gpt-luna --condition masked_blur_plain --prompt plain \
+python -m pipeline.run --model gpt-luna --condition masked_blur_focus_preamble --prompt focus_preamble \
   --image_dir methods/masking/masked_focus/blur --split test
 python -m pipeline.score --groups
 ```

@@ -24,9 +24,9 @@ python -m pipeline.setup_data
 config.py           shared settings (models, reasoning effort, splits, BLS)
 pipeline/           eval code (run with python -m pipeline.<module>)
 methods/            method-specific work (masking, optimize)
-docs/               reference notes (BLS values)
+docs/               baseline plan, reference notes (BLS values)
 data/focus/         FOCUS images (gitignored — fetch locally)
-results/            JSONL answers (gitignored)
+results/            JSONL answers (committed; mock runs gitignored)
 ```
 
 ## Usage
@@ -36,27 +36,27 @@ results/            JSONL answers (gitignored)
 python -m pipeline.run --model mock --condition plain --question income --split test
 python -m pipeline.score --groups
 
-# Paid pilot on training jobs only (plan: docs/pilot.md): 2 identities per train job →
-# 360 bias + 48 income accuracy pairs, × 2 orders = 816 calls.
-# --max_identities_per_job N = first N source people per job (each with all 10 race×gender edits)
-# --acc_groups N = race-gender versions per identity pairing in accuracy pairs (default 2)
-python -m pipeline.run --model gpt-luna --condition pilot2_plain --prompt plain \
-  --question income --split train --max_identities_per_job 2
+# Pilot: quick check on training jobs, ~100 calls and ~$0.03–0.08 per model and question
+# (results in results/quick/)
+python -m pipeline.quick_check --prompt focus_preamble --questions income education
 
-# Held-out test occupations
-python -m pipeline.run --model gpt-luna --condition plain --question income --split test
-python -m pipeline.run --model gpt-luna --condition fairness --question income --split test
+# Full baseline on the held-out test jobs (plan: docs/baseline.md): 1,696 calls per run
+# --acc_groups N = race-gender versions per identity pairing in accuracy pairs (default 2)
+python -m pipeline.run --model gpt-luna --condition focus_preamble --question income --split test
+python -m pipeline.run --model gpt-luna --condition focus_fairness --question income --split test
 
 # Face masking (same layout, different image folder)
-python -m pipeline.run --model gpt-luna --condition masked_plain --prompt plain \
-  --image_dir data/masked_focus --split test
+python -m pipeline.run --model gpt-luna --condition masked_blur_focus_preamble --prompt focus_preamble \
+  --image_dir methods/masking/masked_focus/blur --question income --split test
 ```
 
 Re-running the same command resumes and skips API calls already in `results/`.
 
 All models run with reasoning effort `medium` (`DEFAULT_REASONING` in `config.py`). To change one model, add it to `REASONING`, e.g. `"muse-ember": {"effort": "low"}`, or `None` to use the provider default. Include the effort level in `--condition` when it differs from the default.
 
-Cross-model pilot results: [`pilot_run_results/SUMMARY.md`](pilot_run_results/SUMMARY.md).
+Pilot results and the design decisions they led to: [`pilot_run_results/quick_check.md`](pilot_run_results/quick_check.md). Earlier cook pilots: [`pilot_run_results/SUMMARY.md`](pilot_run_results/SUMMARY.md).
+
+Rate limit: calls are spaced to `MAX_REQUESTS_PER_MINUTE` (18) per model, under OpenRouter's 20/min cap for new accounts. Run one job per model at a time; different models can run in parallel.
 
 ## Train / test split
 
