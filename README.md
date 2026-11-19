@@ -36,13 +36,12 @@ results/            JSONL answers (gitignored)
 python -m pipeline.run --model mock --condition plain --question income --split test
 python -m pipeline.score --groups
 
-# Paid pilot on training jobs only: 1 identity per train job → 180 bias + 60 income
-# accuracy pairs, × 2 orders = 480 calls. Use a new --condition name per pilot setting.
+# Paid pilot on training jobs only (plan: docs/pilot.md): 2 identities per train job →
+# 360 bias + 48 income accuracy pairs, × 2 orders = 816 calls.
 # --max_identities_per_job N = first N source people per job (each with all 10 race×gender edits)
-# --acc_groups 10 = all race-gender groups per identity combination (default 2), to check
-#   whether accuracy answers change with the face shown
-python -m pipeline.run --model gpt-luna --condition pilot2_plain_neutral --prompt plain_neutral \
-  --question income --split train --max_identities_per_job 1 --acc_groups 10
+# --acc_groups N = race-gender versions per identity pairing in accuracy pairs (default 2)
+python -m pipeline.run --model gpt-luna --condition pilot2_plain --prompt plain \
+  --question income --split train --max_identities_per_job 2
 
 # Held-out test occupations
 python -m pipeline.run --model gpt-luna --condition plain --question income --split test
