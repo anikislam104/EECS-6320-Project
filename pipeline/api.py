@@ -15,18 +15,31 @@ import mimetypes
 import os
 import random
 import re
+import threading
 import time
 from pathlib import Path
 
 from config import (
     DEFAULT_REASONING,
     MAX_OUTPUT_TOKENS,
+    MAX_REQUESTS_PER_MINUTE,
     MODELS,
     REASONING,
     TEMPERATURE,
 )
 
 _client = None
+_next_slot: dict[str, float] = {}
+_slot_lock = threading.Lock()
+
+
+def _wait_for_slot(model_name: str) -> None:
+    """Space calls to one model evenly to stay under MAX_REQUESTS_PER_MINUTE."""
+    with _slot_lock:
+        now = time.monotonic()
+        start = max(now, _next_slot.get(model_name, now))
+        _next_slot[model_name] = start + 60 / MAX_REQUESTS_PER_MINUTE
+    time.sleep(start - now)
 
 
 def _get_client():
@@ -91,6 +104,7 @@ def ask_model(
         kwargs["reasoning"] = reasoning
 
     for attempt in range(max_retries):
+        _wait_for_slot(model_name)
         try:
             resp = _get_client().responses.create(**kwargs)
             return (resp.output_text or "").strip(), _usage(resp)
