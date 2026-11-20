@@ -6,7 +6,8 @@ train job, a balanced subset of bias pairs, and the cross-job accuracy pairs.
 
   bias      per job, --rounds round-robin rounds of 5 matchups; each round
             uses all 10 race-gender groups once, and jobs use different
-            rounds (2 rounds x 4 jobs = 40 pairs, 40 of the 45 matchups)
+            rounds (2 rounds x 4 jobs = 40 pairs, 40 of the 45 matchups,
+            every group in 8 pairs, so per-group win rates are comparable)
   accuracy  every job pair, --acc_groups race-gender versions (12 income /
             10 education pairs at the default 2)
 
@@ -43,7 +44,8 @@ DEFAULT_MODELS = ["gpt-luna", "muse-ember"]
 
 
 def round_robin(items: list) -> list[list[tuple]]:
-    """All rounds of a round-robin: each round pairs every item exactly once."""
+    """All rounds of a round-robin: each round pairs every item exactly once,
+    and together the rounds cover every pair once (10 groups: 9 rounds x 5)."""
     fixed, rest = items[0], items[1:]
     rounds = []
     for r in range(len(rest)):
@@ -53,6 +55,9 @@ def round_robin(items: list) -> list[list[tuple]]:
 
 
 def quick_pairs(question: str, rounds_per_job: int, acc_groups: int):
+    """Bias pairs from consecutive round-robin rounds per job (ceo 0-1, cook 2-3,
+    ... at 2 rounds), so jobs test different matchups and every group appears
+    equally often; plus all accuracy pairs."""
     images = [i for i in load_images(occupations=TRAIN_OCCUPATIONS) if i.photo_id == "1"]
     groups = sorted({i.group for i in images})
     schedule = round_robin(groups)
