@@ -36,7 +36,7 @@ Costs and times use the pilot's per-call cost and speed (100–154 calls per min
    python -m methods.masking.make_masked --styles blur
    ```
 
-2. **Sanity check of `focus_fairness` on train:** done, no changes needed ([results](../pilot_run_results/quick_check.md#fairness-sanity-check-focus_fairness-vs-focus_preamble)). No refusal burst and accuracy intact; Luna answers more by position instead, and Ember's gender preference flips.
+2. **Sanity check of `focus_fairness` on train:** done, no changes needed ([results](../pilot_run_results/quick_check.md#fairness-sanity-check-focus_fairness-vs-focus_preamble)). No refusal burst and accuracy intact; Luna's gender preference shrinks (it commits on fewer pairs) but its race preference doesn't, and Ember's gender preference flips.
 
 3. **Tie-adjusted bias score in `score.py`:** done (`bias_score_tied`, see Step 3).
 
