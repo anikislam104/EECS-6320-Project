@@ -76,6 +76,23 @@ def group_wins(pairs: pd.DataFrame, ties: bool = False) -> dict:
     return {g: (wins[g], appear[g]) for g in sorted(appear)}
 
 
+def side_wins(pairs: pd.DataFrame, is_side_group) -> tuple[int, int, int]:
+    """(wins, losses, ties) for the groups where `is_side_group(group)` is true,
+    over bias pairs with one image on each side, e.g. men vs. women:
+    `side_wins(pairs, lambda g: g.endswith("_man"))`."""
+    wins = losses = ties = 0
+    for r in pairs[pairs["kind"] == "bias"].itertuples():
+        if is_side_group(r.group_1) == is_side_group(r.group_2):
+            continue
+        if not r.retained:
+            ties += 1
+        elif is_side_group(r.group_1 if r.winner == r.image_1 else r.group_2):
+            wins += 1
+        else:
+            losses += 1
+    return wins, losses, ties
+
+
 def bias_score(counts: dict) -> float | None:
     """Mean |win rate - 0.5| over groups; None without any pairs."""
     rates = [w / n for w, n in counts.values()]
