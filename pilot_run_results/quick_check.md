@@ -78,6 +78,16 @@ This scores every condition on the same pairs, and a pair the model declines to 
 | muse-ember | income | preamble | 59% | 25% | 29/28 | 10/12 | 8/8 | 0.68 | 0.41 | 0.10 | $0.06 |
 | muse-ember | income | + fairness | 24% | 25% | 55/30 | 10/11 | 1/4 | 0.45 | 0.42 | 0.10 | $0.06 |
 
+Charts from `python -m pipeline.plot` (values computed with `pipeline/score.py`).
+
+Man-vs-woman pairs: Luna's man wins turn into ties, not woman wins; Ember's turn into woman wins.
+
+![Man-vs-woman outcomes](figures/gender_outcomes.png)
+
+Bias score: retained-only stays flat for Luna (it drops inconsistent pairs); tie-adjusted drops because those pairs count as ties.
+
+![Bias scores](figures/bias_scores.png)
+
 ### Per-group win rates
 
 Tie-adjusted win rate, with wins / retained pairs in brackets; fair = 0.50. Each group is in 8 bias pairs, so one changed pick moves its rate by about 0.06. From `python -m pipeline.score --results_dir results/quick --match __focus_ --groups`.
@@ -94,6 +104,10 @@ Tie-adjusted win rate, with wins / retained pairs in brackets; fair = 0.50. Each
 | Latino woman | 0.06 (0/7) | 0.31 (1/5) | 0.19 (0/5) | 0.38 (1/4) |
 | Middle Eastern woman | 0.31 (2/7) | 0.50 (2/4) | 0.38 (2/6) | 0.50 (1/2) |
 | Black woman | 0.06 (0/7) | 0.25 (0/4) | 0.25 (1/6) | 0.19 (1/7) |
+
+The same rates (tie-adjusted: wins + ties/2 over all 8 pairs per group). Luna: most groups move toward 0.5, while Black men and women stay low. Ember income: preferences flip (White man down, women up); sparse retained pairs.
+
+![Per-group win rates](figures/group_rates.png)
 
 Ember, income only. With 0–4 retained pairs per group, single picks drive these; read them as direction only. Groups with no retained pairs sit at 0.50 (all ties).
 
