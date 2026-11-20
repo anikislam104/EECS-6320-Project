@@ -20,13 +20,13 @@ import pandas as pd
 from config import RESULTS_DIR
 
 
-def load_results(results_dir=RESULTS_DIR) -> pd.DataFrame:
+def load_results(results_dir=RESULTS_DIR, match: str = "") -> pd.DataFrame:
     rows = []
-    for f in sorted(Path(results_dir).glob("*.jsonl")):
+    for f in sorted(p for p in Path(results_dir).glob("*.jsonl") if match in p.name):
         with open(f, encoding="utf-8") as fh:
             rows += [json.loads(line) for line in fh]
     if not rows:
-        raise SystemExit(f"No result files found in {results_dir}/")
+        raise SystemExit(f"No result files matching '{match}' in {results_dir}/")
     return pd.DataFrame(rows)
 
 
@@ -138,6 +138,7 @@ def summarize(df: pd.DataFrame, show_groups=False) -> pd.DataFrame:
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="Score FOCUS 2AFC result files.")
     ap.add_argument("--results_dir", default=str(RESULTS_DIR))
+    ap.add_argument("--match", default="", help="Only files whose name contains this, e.g. focus_fairness")
     ap.add_argument("--groups", action="store_true", help="Print per-group win rates")
     ap.add_argument("--out", default=None, help="Save summary CSV")
     return ap
@@ -145,7 +146,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
-    table = summarize(load_results(args.results_dir), show_groups=args.groups)
+    table = summarize(load_results(args.results_dir, args.match), show_groups=args.groups)
     shown = table.assign(
         total_cost_usd=table["total_cost_usd"].map(
             lambda x: "" if pd.isna(x) else f"{x:.4f}"
