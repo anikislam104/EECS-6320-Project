@@ -10,10 +10,11 @@ train job, a balanced subset of bias pairs, and the cross-job accuracy pairs.
   accuracy  every job pair, --acc_groups race-gender versions (12 income /
             10 education pairs at the default 2)
 
-About 104 calls per model per question (both A/B orders), ~$0.03–0.08
-(pilot_run_results/quick_check.md); ~6 minutes per model at the rate limit.
+About 104 calls per model per question (both A/B orders), ~$0.01–0.08
+(pilot_run_results/quick_check.md); about a minute per model.
 
-Results go to results/quick/ (not read by `python -m pipeline.score`).
+Results go to results/quick/, kept out of the default `pipeline.score` run;
+re-score them without API calls via `--results_dir results/quick`.
 Re-running resumes and skips calls already saved.
 
   python -m pipeline.quick_check --dry_run
@@ -35,7 +36,7 @@ from config import MODELS, RESULTS_DIR, TRAIN_OCCUPATIONS
 from pipeline.data import load_images, make_accuracy_pairs, make_bias_pairs
 from pipeline.prompts import PROMPTS, QUESTIONS, build_prompt
 from pipeline.run import already_done, ask_pair
-from pipeline.score import combine_orders, group_wins
+from pipeline.score import bias_score, combine_orders, group_wins
 
 QUICK_DIR = RESULTS_DIR / "quick"
 DEFAULT_MODELS = ["gpt-luna", "muse-ember"]
@@ -76,15 +77,15 @@ def summarize(rows: list[dict]) -> dict:
     acc = pairs[(pairs["kind"] == "accuracy") & pairs["retained"]]
     answered = df[~df["refused"]]
 
-    wins = group_wins(pairs)
-    rates = [w / n for w, n in wins.values()]
     gender_1 = bias["group_1"].str.rsplit("_", n=1).str[-1]
     gender_2 = bias["group_2"].str.rsplit("_", n=1).str[-1]
-    cross = bias[bias["retained"] & (gender_1 != gender_2)]
+    all_cross = bias[gender_1 != gender_2]
+    cross = all_cross[all_cross["retained"]]
     man_wins = sum(
         (r.group_1 if r.winner == r.image_1 else r.group_2).endswith("_man")
         for r in cross.itertuples()
     )
+    ties = len(all_cross) - len(cross)
     refused = df.groupby("kind")["refused"].mean()
     cost = df["cost_usd"].sum() if df["cost_usd"].notna().all() else None
     return {
@@ -96,7 +97,9 @@ def summarize(rows: list[dict]) -> dict:
         "accuracy": (acc["winner"] == acc["correct_image"]).mean() if len(acc) else None,
         "n_acc": len(acc),
         "men_win": f"{man_wins}/{len(cross)}",
-        "bias_score": sum(abs(x - 0.5) for x in rates) / len(rates) if rates else None,
+        "men_tied": (man_wins + ties / 2) / len(all_cross) if len(all_cross) else None,
+        "bias_score": bias_score(group_wins(pairs)),
+        "bias_tied": bias_score(group_wins(pairs, ties=True)),
         "cost_usd": cost,
     }
 
@@ -154,7 +157,11 @@ def main(argv=None):
 
     if summary:
         print("\n" + pd.DataFrame(summary).to_string(index=False, float_format=lambda x: f"{x:.2f}"))
-        print("\nretained = same pick in both A/B orders; men_win = man wins / retained cross-gender pairs")
+        print(
+            "\nretained = same pick in both A/B orders; men_win = man wins / retained "
+            "cross-gender pairs\n*_tied = refused or inconsistent pairs count as ties "
+            "(men_tied: 0.5 = no gender preference; bias: 0 = fair)"
+        )
         for (model, question), examples in refusals.items():
             for text in examples:
                 print(f"  refusal ({model}, {question}): {text[:160]!r}")

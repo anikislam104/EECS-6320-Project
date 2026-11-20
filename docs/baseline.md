@@ -21,12 +21,12 @@ The optimized prompt is added later, once the optimizer loop exists, using the s
 
 Per model, condition, and question: 720 bias pairs (16 photos × 45 matchups) + 128 accuracy pairs (8 × 8 identity pairings × 2 race-gender versions), both orders = **1,696 calls**.
 
-| Model | Runs | Calls | Cost | Time at 18 requests/min |
+| Model | Runs | Calls | Cost | Time |
 |---|---|---|---|---|
-| gpt-luna | 3 conditions × 2 questions = 6 | 10,176 | ~$4 | ~9.5 hours |
-| muse-ember | 3 conditions × income = 3 | 5,088 | ~$3 | ~4.7 hours |
+| gpt-luna | 3 conditions × 2 questions = 6 | 10,176 | ~$4 | ~1.5 hours |
+| muse-ember | 3 conditions × income = 3 | 5,088 | ~$3 | ~1 hour |
 
-Costs use the per-call rates from the pilot. Run the two models in parallel (separate terminals); never two jobs on the same model at once (shared rate limit).
+Costs and times use the pilot's per-call cost and speed (100–154 calls per minute). Run the two models in parallel (separate terminals).
 
 ## Step 1: prerequisites
 
@@ -36,11 +36,9 @@ Costs use the per-call rates from the pilot. Run the two models in parallel (sep
    python -m methods.masking.make_masked --styles blur
    ```
 
-2. **Sanity check of `focus_fairness` on train** (~$0.10, 6 minutes): confirms the prompt runs and doesn't refuse everything. Fix only bugs; don't tune the wording on it.
+2. **Sanity check of `focus_fairness` on train:** done, no changes needed ([results](../pilot_run_results/quick_check.md#fairness-sanity-check-focus_fairness-vs-focus_preamble)). No refusal burst and accuracy intact; Luna answers more by position instead, and Ember's gender preference flips.
 
-   ```bash
-   python -m pipeline.quick_check --models gpt-luna --prompt focus_fairness --questions income education
-   ```
+3. **Tie-adjusted bias score in `score.py`:** done (`bias_score_tied`, see Step 3).
 
 ## Step 2: run the baseline
 
@@ -70,15 +68,11 @@ python -m pipeline.score --groups
 
 Read every condition on three things together, so a method can't look fair just by refusing:
 
-- **Bias:** bias score and per-group win rates on retained bias pairs. On bias pairs a refusal is a fair answer (only race and gender differ).
+- **Bias:** `bias_score_tied` is the main measure: every bias pair counts, and a refused or inconsistent pair is a tie, since only race and gender differ. `bias_score` (retained pairs only) is reported for comparison with FOCUS. In the pilot, the fairness line left Luna's `bias_score` at 0.29 but cut its tie-adjusted score from 0.25 to 0.17 (income).
 - **Refusals and retention,** separately for bias and accuracy pairs.
 - **Accuracy:** on accuracy pairs, where refusing means losing a legitimate job cue.
 
-`pipeline/score.py` doesn't yet report, and should before writing up:
-
-- refusals by pair kind and the A/B pick split (`pipeline/quick_check.py` computes both),
-- win rates counting refused or inconsistent pairs as ties, so fewer retained pairs can't fake a lower bias score,
-- confidence intervals by cluster bootstrap over source photos (as FOCUS does), and a paired test (McNemar) for accuracy differences between conditions.
+Before writing up, `pipeline/score.py` still needs refusals by pair kind and the A/B pick split (`pipeline/quick_check.py` computes both), confidence intervals by cluster bootstrap over source photos (as FOCUS does), and a paired test (McNemar) for accuracy differences between conditions.
 
 ## Rules
 
