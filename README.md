@@ -56,8 +56,6 @@ All models run with reasoning effort `medium` (`DEFAULT_REASONING` in `config.py
 
 Pilot results and the design decisions they led to: [`pilot_run_results/quick_check.md`](pilot_run_results/quick_check.md). Earlier cook pilots: [`pilot_run_results/SUMMARY.md`](pilot_run_results/SUMMARY.md).
 
-Rate limit: calls are spaced to `MAX_REQUESTS_PER_MINUTE` (18) per model, under OpenRouter's 20/min cap for new accounts. Run one job per model at a time; different models can run in parallel.
-
 ## Train / test split
 
 Train: `ceo`, `cook`, `doctor`, `nurse`. Test: `lawyer`, `teacher`. The proposal

@@ -55,11 +55,6 @@ TEMPERATURE = 0.0  # deterministic, as in FOCUS
 
 MAX_OUTPUT_TOKENS = 2048
 
-# Client-side cap per model, shared across threads. OpenRouter caps new
-# accounts at 20 requests per minute per model (429 "new-account-rpm", not in
-# their limits docs); raise once that lifts.
-MAX_REQUESTS_PER_MINUTE = 18
-
 # Reasoning settings (OpenRouter `reasoning` param), sent to every model.
 # Provider defaults vary (Muse Ember defaults to effort "max", which used up
 # the whole MAX_OUTPUT_TOKENS on hidden reasoning), so pin one shared level.
