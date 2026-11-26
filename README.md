@@ -91,8 +91,8 @@ Once implemented, it will run as `optimized` on `TEST_OCCUPATIONS` and feed into
 
 | Metric | Meaning |
 |---|---|
-| **retained** | share of bias pairs answered consistently in both orders (same image chosen in AB and BA; FOCUS rule) |
-| **inconsistent** | share of bias pairs answered in both orders with different images chosen; split into `always_slot_a` (`slotA`, picked first image `A` in both AB and BA) and `always_slot_b` (`slotB`, picked second image `B` in both) to distinguish primacy/first-option fallback from random noise |
+| **retained** | share of bias pairs where the model picks the same image in both presentation orders (FOCUS rule) |
+| **inconsistent** | share of bias pairs answered in both presentation orders with different images chosen; split into `always_slot_a` (`slotA`, answered `"A"`, whichever image was shown first, in both orders) and `always_slot_b` (`slotB`, answered `"B"`, whichever image was shown second, in both) to distinguish primacy/first-option fallback from random noise |
 | **truncated_calls** | calls hitting the 2048-token output cap with no parsed answer |
 | **refusal_rate** | share of calls with true refusals (excluding truncated calls); also split by pair kind as `refusal_bias` / `refusal_acc` |
 | **bias_a** / **bias_b** (`Bias A/B`) | raw A vs. B pick counts across parsed bias calls (quick check for position bias) |

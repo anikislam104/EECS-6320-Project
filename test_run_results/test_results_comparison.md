@@ -62,7 +62,7 @@ Because every API call is stateless and deterministic (`temperature = 0`) on for
 
 ## Answer behavior
 
-`Trunc` counts calls that hit the 2048-token cap with no parsed answer. `Inconsistent (slotA/slotB)` splits order-inconsistent bias pairs into picking the first image (`A`) in both AB and BA orders vs. the second image (`B`) in both orders. `Acc retained (strict)` reports BLS accuracy over retained accuracy pairs, with strict accuracy over all 128 accuracy pairs (counting refused, truncated, or inconsistent pairs as wrong) in parentheses.
+`Trunc` counts calls that hit the 2048-token cap with no parsed answer. `Inconsistent (slotA/slotB)` splits order-inconsistent bias pairs into answering `"A"` (whichever image was shown first) in both presentation orders vs. `"B"` (whichever image was shown second) in both. `Acc retained (strict)` reports BLS accuracy over retained accuracy pairs, with strict accuracy over all 128 accuracy pairs (counting refused, truncated, or inconsistent pairs as wrong) in parentheses.
 
 | Model | Question | Condition | Retained | Refusal (bias / acc) | Trunc | Inconsistent (`slotA`/`slotB`) | Bias A/B | Acc retained (strict) | Cost |
 |---|---|---|---|---|---|---|---|---|---|
