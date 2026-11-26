@@ -45,6 +45,14 @@ reads this flat layout as well as the original `data/focus` one.
 `boxes.json` (committed) stores the settings and every version's face outline,
 so the exact masks can be reproduced.
 
+## Inspect boxes and outlines
+
+Browse detected outlines, missed faces, and the union mask over the images:
+
+```bash
+python -m methods.masking.visualize
+```
+
 Useful options:
 
 | Option | Default | Meaning |

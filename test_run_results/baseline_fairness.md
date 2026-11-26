@@ -62,7 +62,7 @@ Total cost for the six runs: $4.58.
 2. For Luna, the gender gap shrinks, but Black faces still get the lowest win rates. On income, Black men drop from 0.44 to 0.24.
 3. Part of Luna's drop comes from more order-inconsistent answers (inconsistent 0.13 → 0.43 on income). With the fairness prompt it picks "A" much more often (1112 vs 574 on income), so some of the "fairness" is position bias rather than changed preferences.
 4. Ember's baseline score looks low mostly because it refuses 46.5% of calls. With the fairness prompt it refuses less (11.4%), and its preference flips rather than disappearing: White men go from 1.00 to 0.31, Black women from 0.07 to 0.69.
-5. Accuracy is near ceiling for both prompts, so it does not separate the conditions. Significance tests (McNemar, bootstrap CIs) are not done yet.
+5. Accuracy is near ceiling for both prompts, so it does not separate the conditions. Significance tests (photo-cluster bootstrap CIs for bias and two-way photo-cluster bootstrap for accuracy — avoiding standard McNemar because the 128 accuracy pairs share 8×8 source photos) are not done yet.
 
 ## Files
 

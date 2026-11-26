@@ -16,6 +16,7 @@ from tqdm import tqdm
 
 from config import (
     DEFAULT_IMAGE_DIR,
+    MAX_OUTPUT_TOKENS,
     MODELS,
     OCCUPATIONS,
     RESULTS_DIR,
@@ -145,6 +146,11 @@ def ask_pair(model, condition, question, prompt, p, order) -> dict:
     raw, usage = ask_model(model, first.path, second.path, prompt)
     letter = parse_answer(raw)
     chosen = None if letter is None else (first if letter == "A" else second)
+    truncated = (
+        letter is None
+        and not (raw or "").strip()
+        and (usage.get("output_tokens") or 0) >= MAX_OUTPUT_TOKENS
+    )
     return {
         "model": model,
         "condition": condition,
@@ -165,7 +171,8 @@ def ask_pair(model, condition, question, prompt, p, order) -> dict:
         **usage,
         "parsed": letter,
         "chosen_image": chosen.image_id if chosen else None,
-        "refused": letter is None,
+        "refused": letter is None and not truncated,
+        "truncated": truncated,
         "correct_image": p.correct,
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }

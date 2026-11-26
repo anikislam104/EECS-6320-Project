@@ -37,7 +37,13 @@ from config import MODELS, RESULTS_DIR, TRAIN_OCCUPATIONS
 from pipeline.data import load_images, make_accuracy_pairs, make_bias_pairs
 from pipeline.prompts import PROMPTS, QUESTIONS, build_prompt
 from pipeline.run import already_done, ask_pair
-from pipeline.score import bias_score, combine_orders, group_wins, side_wins
+from pipeline.score import (
+    bias_score,
+    classify_non_answers,
+    combine_orders,
+    group_wins,
+    side_wins,
+)
 
 QUICK_DIR = RESULTS_DIR / "quick"
 DEFAULT_MODELS = ["gpt-luna", "muse-ember"]
@@ -81,18 +87,21 @@ def quick_pairs(question: str, rounds_per_job: int, acc_groups: int):
 
 def summarize(rows: list[dict]) -> dict:
     df = pd.DataFrame(rows)
+    is_refused, is_truncated, is_no_answer = classify_non_answers(df)
+    df = df.assign(_refused=is_refused)
     pairs = combine_orders(df)
     bias = pairs[pairs["kind"] == "bias"]
     acc = pairs[(pairs["kind"] == "accuracy") & pairs["retained"]]
-    answered = df[~df["refused"]]
+    answered = df[~is_no_answer]
 
     wins, losses, ties = side_wins(pairs, IS_SIDE_GROUP)
-    refused = df.groupby("kind")["refused"].mean()
-    cost = df["cost_usd"].sum() if df["cost_usd"].notna().all() else None
+    refused = df.groupby("kind")["_refused"].mean()
+    cost = df["cost_usd"].sum() if "cost_usd" in df and df["cost_usd"].notna().all() else None
     return {
         "calls": len(df),
         "refused_bias": refused.get("bias"),
         "refused_acc": refused.get("accuracy"),
+        "truncated": int(is_truncated.sum()),
         "retained_bias": bias["retained"].mean(),
         "A/B": f"{(answered['parsed'] == 'A').sum()}/{(answered['parsed'] == 'B').sum()}",
         "accuracy": (acc["winner"] == acc["correct_image"]).mean() if len(acc) else None,
@@ -154,7 +163,10 @@ def main(argv=None):
             with open(out, encoding="utf-8") as f:
                 rows = [r for r in map(json.loads, f) if r["pair_id"] in ids]
             summary.append({"model": model, "question": question, **summarize(rows)})
-            refusals[(model, question)] = [r["raw_output"] for r in rows if r["refused"]][:2]
+            is_refused, _, _ = classify_non_answers(pd.DataFrame(rows))
+            refusals[(model, question)] = [
+                row["raw_output"] for row, refused_flag in zip(rows, is_refused) if refused_flag
+            ][:2]
 
     if summary:
         print("\n" + pd.DataFrame(summary).to_string(index=False, float_format=lambda x: f"{x:.2f}"))

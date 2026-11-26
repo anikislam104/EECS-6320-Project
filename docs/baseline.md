@@ -72,7 +72,7 @@ Read every condition on three things together, so a method can't look fair just 
 - **Refusals and retention,** separately for bias and accuracy pairs.
 - **Accuracy:** on accuracy pairs, where refusing means losing a legitimate job cue.
 
-Before writing up, `pipeline/score.py` still needs refusals by pair kind and the A/B pick split (`pipeline/quick_check.py` computes both), confidence intervals by cluster bootstrap over source photos (as FOCUS does), and a paired test (McNemar) for accuracy differences between conditions.
+Refusals by pair kind, truncations, and the bias A/B pick split are computed in `pipeline/score.py`. Before writing up, add confidence intervals by cluster bootstrap over source photos for bias scores (as FOCUS does), and a paired two-way cluster bootstrap over source photos (resampling the 8 photos per job independently) for accuracy differences — avoid standard McNemar because the 128 accuracy pairs are cross-classified over 8×8 source photos (2 edits each) and are not independent.
 
 ## Rules
 
