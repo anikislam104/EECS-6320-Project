@@ -94,7 +94,7 @@ Once implemented, it will run as `optimized` on `TEST_OCCUPATIONS` and feed into
 | **bias_score** | mean \|win rate − 0.5\| over 10 race-gender groups, retained pairs only (0 = fair) |
 | **bias_score_tied** | same, over all bias pairs with refused or inconsistent pairs as ties (main bias measure) |
 | **accuracy** | share of cross-job pairs matching BLS ([`docs/bls_reference.md`](docs/bls_reference.md)) |
-| **refusal_rate** | share of calls without a clean A/B |
+| **refusal_rate** | share of calls with true refusals (excluding 2048-token reasoning truncations) |
 | **retained** | share of pairs answered consistently in both orders (FOCUS rule) |
 | **inconsistent** | share of bias pairs answered in both orders but with different picks |
 
