@@ -1,5 +1,7 @@
 # Test results: baseline (`focus_preamble`) vs fairness prompt (`focus_fairness`)
 
+> **Archived 2-condition milestone.** Superseded by the multi-method comparison in [`../../test_results_comparison.md`](../../test_results_comparison.md).
+
 Kaniz Fatema · EECS 6320
 
 Test set: lawyer and teacher, 16 identities × 10 face edits. Each run has 720 bias pairs and 128 accuracy pairs, and every pair is asked in both orders, so 1,696 calls per run. All six runs are complete (1,696 rows each, no duplicates).
@@ -67,8 +69,8 @@ Total cost for the six runs: $4.58.
 ## Files
 
 - Raw results: `results/{gpt-luna,muse-ember}__{focus_preamble,focus_fairness}__{income,education}.jsonl` (6 files)
-- Scores: `test_run_results/baseline_fairness_scores.csv`
-- Charts: `test_run_results/figures/`
+- Scores: `test_run_results/archive/baseline_fairness/baseline_fairness_scores.csv`
+- Charts: `test_run_results/archive/baseline_fairness/figures/`
 
 ## Reproduce
 

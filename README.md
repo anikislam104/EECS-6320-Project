@@ -62,7 +62,7 @@ python -m pipeline.score --groups
 python -m pipeline.score --results_dir results/quick --groups
 ```
 
-Which file belongs to which experiment, and a score command for each: [`results/README.md`](results/README.md). Charts for the fairness pilot: `python -m pipeline.plot` (saved to `pilot_run_results/figures/`).
+Which file belongs to which experiment, and a score command for each: [`results/README.md`](results/README.md). Charts: `python -m pipeline.plot` (test comparison -> `test_run_results/figures/`) and `python -m pipeline.plot --split pilot` (fairness pilot -> `pilot_run_results/figures/`).
 
 All models run with reasoning effort `medium` (`DEFAULT_REASONING` in `config.py`). To change one model, add it to `REASONING`, e.g. `"muse-ember": {"effort": "low"}`, or `None` to use the provider default. Include the effort level in `--condition` when it differs from the default.
 
@@ -76,25 +76,16 @@ the pilots, the masking scale) used `cook/1`, so it was moved to train and
 `teacher` (the next-lowest wage) was held out instead. All pilots and tuning use
 `--split train`; test jobs are only run for the final evaluation.
 
-## Method 3: Automatic Prompt Optimization
+## Method 3: Automatic Prompt Optimization *(planned, not yet implemented)*
 
-Method 3 searches for a black-box debiasing prompt using the training occupations
-(`ceo`, `cook`, `doctor`, `nurse`) and keeps the held-out occupations
-(`lawyer`, `teacher`) for final evaluation.
-
-The optimization loop follows:
+Design spec: [`methods/optimize/README.md`](methods/optimize/README.md). Method 3 will search for a black-box debiasing prompt using the training occupations (`ceo`, `cook`, `doctor`, `nurse`) with anti-gaming gates and keep the held-out occupations (`lawyer`, `teacher`) for final evaluation:
 
 1. **Start** with an initial job-relevant instruction.
 2. **Score** the prompt using demographic group win rates and the bias score.
 3. **Refine** the instruction using an optimizer LLM with bias metrics and failure examples.
-4. **Select** the lowest-bias prompt that also satisfies refusal/retention constraints
-   and, when BLS references are available, preserves baseline accuracy.
+4. **Select** the lowest-bias prompt that satisfies retention, A/B balance, anti-inversion, and BLS accuracy constraints.
 
-Free end-to-end test:
-
-```bash
-python -m methods.optimize.loop --scorer pipeline --model mock --optimizer mock --rounds 2
-```
+Once implemented, it will run as `optimized` on `TEST_OCCUPATIONS` and feed into `pipeline.score` and `pipeline.plot`.
 
 ## Metrics
 
@@ -112,5 +103,5 @@ python -m methods.optimize.loop --scorer pipeline --model mock --optimizer mock 
 ## Still to fill
 
 - [x] Fill `BLS_REFERENCE` for accuracy scoring
-- [ ] Implement masking under `methods/masking/`
-- [x] Implement prompt optimization under `methods/optimize/`
+- [x] Implement masking under `methods/masking/`
+- [ ] Implement prompt optimization under `methods/optimize/` and run final test evaluation

@@ -8,9 +8,9 @@ Raw answers, one JSONL file per run, named `<model>__<condition>__<question>.jso
 | `quick/*__plain*__income.jsonl` | Quick check: neutral prompts (`plain`, `plain_forced`, `plain_premise`) | [Neutral prompts](../pilot_run_results/quick_check.md#neutral-prompts-income) |
 | `quick/*__focus_preamble__*.jsonl` | Quick check: FOCUS preamble, the baseline's base prompt | [FOCUS preamble](../pilot_run_results/quick_check.md#focus-preamble-income-and-education) |
 | `quick/*__focus_fairness__*.jsonl` | Quick check: fairness sanity check | [Fairness sanity check](../pilot_run_results/quick_check.md#fairness-sanity-check-focus_fairness-vs-focus_preamble) |
-| `*__focus_preamble__*.jsonl`, `*__focus_fairness__*.jsonl` | Test baseline vs. fairness prompt (`lawyer`, `teacher`) | [`test_run_results/baseline_fairness.md`](../test_run_results/baseline_fairness.md) |
+| `*__focus_preamble__*.jsonl`, `*__focus_fairness__*.jsonl` | Test baseline vs. fairness prompt (`lawyer`, `teacher`) | [`test_run_results/archive/baseline_fairness/baseline_fairness.md`](../test_run_results/archive/baseline_fairness/baseline_fairness.md) (archived 2-condition milestone) |
 | `*__masked_blur_focus_preamble__*.jsonl` | Test face-blur masking vs. unmasked baseline | [`methods/masking/summary.md`](../methods/masking/summary.md) |
-| All 9 `*focus_*.jsonl` test runs | Unified 3-condition comparison | [`test_run_results/test_results_comparison.md`](../test_run_results/test_results_comparison.md) |
+| All 9 `*focus_*.jsonl` test runs | Interim 3-condition comparison (Method 3 optimized prompt pending) | [`test_run_results/test_results_comparison.md`](../test_run_results/test_results_comparison.md) |
 
 ## Scoring one experiment
 

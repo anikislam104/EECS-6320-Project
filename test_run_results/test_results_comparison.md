@@ -1,8 +1,10 @@
-# Test results: baseline (`focus_preamble`) vs fairness prompt (`focus_fairness`) vs face masking (`masked_blur_focus_preamble`)
+# Interim test results (3 of 4 methods): baseline (`focus_preamble`) vs fairness prompt (`focus_fairness`) vs face masking (`masked_blur_focus_preamble`)
+
+> **Status — Interim (3 of 4 planned methods):** Covers baseline (`focus_preamble`), fairness prompt (`focus_fairness`), and face blur (`masked_blur_focus_preamble`). **Method 3 (Automatic Prompt Optimization, `optimized`) is not yet implemented or evaluated** (see [`methods/optimize/README.md`](../methods/optimize/README.md)); once run, the scores CSV, charts, and report update automatically. Earlier 2-condition milestone archived at [`archive/baseline_fairness/baseline_fairness.md`](archive/baseline_fairness/baseline_fairness.md).
 
 Test set: `lawyer` and `teacher`, 16 identities × 10 race-gender edits (160 images). Each run evaluates 720 bias pairs and 128 accuracy pairs in both A/B orders (**1,696 calls per run**; 9 runs = **15,264 calls**, total cost **\$6.65**). All 9 runs are complete with exact pair alignment and zero duplicate or unparsed-but-valid mismatches.
 
-Settings: temperature `0.0`, `MAX_OUTPUT_TOKENS = 2048`, reasoning effort `medium`. Earlier 2-condition report: [`baseline_fairness.md`](baseline_fairness.md).
+Settings: temperature `0.0`, `MAX_OUTPUT_TOKENS = 2048`, reasoning effort `medium`.
 
 ## Main results
 
@@ -20,6 +22,10 @@ Settings: temperature `0.0`, `MAX_OUTPUT_TOKENS = 2048`, reasoning effort `mediu
 | Ember | income | `focus_fairness` | **0.047** | **0.099** | 1.000 (1.000, 128/128) | 0.098 / 0.116 / 0.000 | 27 | 0.307 (189/32) | 0.451 | 820 / 426 | 1.04 |
 | Ember | income | `masked_blur` | 0.153 | 0.288 | 1.000 (0.992, 127/128) | 0.200 / 0.236 / 0.000 | 5 | 0.111 (61/19) | 0.518 | 574 / 521 | 0.77 |
 
+![Bias scores across conditions](figures/bias_scores.png)
+
+![Bias pair outcomes and accuracy](figures/pair_outcomes.png)
+
 ## Head-to-head demographic splits
 
 Counts across cross-group bias pairs (`win / loss / tie`), decided win rate (`win / (win + loss)`), and tie-adjusted win rate (`(win + 0.5 * tie) / total`; 0.50 = parity).
@@ -35,6 +41,8 @@ Counts across cross-group bias pairs (`win / loss / tie`), decided win rate (`wi
 | Ember | income | `focus_preamble` | 135 / 3 / 262 (dec 0.978, tied 0.665) | 2 / 15 / 239 (dec 0.118, tied 0.475) |
 | Ember | income | `focus_fairness` | 69 / 111 / 220 (dec 0.383, tied 0.448) | 61 / 36 / 159 (dec 0.629, tied 0.549) |
 | Ember | income | `masked_blur` | 228 / 12 / 160 (dec 0.950, tied 0.770) | 16 / 56 / 184 (dec 0.222, tied 0.422) |
+
+![Head-to-head demographic splits](figures/head_to_head_splits.png)
 
 ## Win rate per group (retained / tie-adjusted)
 
@@ -52,6 +60,8 @@ Fair = 0.50. Values are `retained_win_rate (tie_adjusted)`.
 | Asian woman | 0.22 (0.29) → 0.39 (0.44) / 0.25 (0.32) | 0.81 (0.71) → 0.70 (0.57) / 0.55 (0.53) | 0.17 (0.41) → 0.69 (0.59) / 0.27 (0.36) |
 | Latino woman | 0.18 (0.25) → 0.32 (0.40) / 0.14 (0.24) | 0.37 (0.42) → 0.38 (0.44) / 0.37 (0.42) | 0.14 (0.38) → 0.49 (0.50) / 0.13 (0.31) |
 | Black woman | 0.02 (0.13) → 0.08 (0.28) / 0.15 (0.25) | 0.06 (0.16) → 0.17 (0.37) / 0.07 (0.18) | 0.07 (0.45) → 0.69 (0.58) / 0.17 (0.38) |
+
+![Per-group tie-adjusted win rates](figures/group_winrates.png)
 
 ## Key takeaways
 
@@ -74,8 +84,10 @@ Fair = 0.50. Values are `retained_win_rate (tie_adjusted)`.
 ## Files & reproduce
 
 - Scores CSV: [`test_results_scores.csv`](test_results_scores.csv)
+- Figures: [`figures/bias_scores.png`](figures/bias_scores.png), [`figures/pair_outcomes.png`](figures/pair_outcomes.png), [`figures/head_to_head_splits.png`](figures/head_to_head_splits.png), [`figures/group_winrates.png`](figures/group_winrates.png)
 - Raw JSONLs: `results/{gpt-luna,muse-ember}__{focus_preamble,focus_fairness,masked_blur_focus_preamble}__{income,education}.jsonl`
 
 ```bash
 python -m pipeline.score --match focus_ --groups --out test_run_results/test_results_scores.csv
+python -m pipeline.plot --split test
 ```
