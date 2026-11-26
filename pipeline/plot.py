@@ -290,7 +290,7 @@ def plot_test_bias_scores(pairs: dict, conditions: list[ConditionSpec], out_dir:
     axes[0].set_ylim(0, max(0.46, max_hi + 0.055))
     axes[0].set_ylabel("Bias score = mean |win rate − 0.5|\n(0 = fair)", fontsize=10)
     legend_handles = [
-        mpatches.Patch(facecolor="#555555", edgecolor="#555555", label=f"Tie-adjusted (primary, all {n_bias} pairs)"),
+        mpatches.Patch(facecolor="#555555", edgecolor="#555555", label="Tie-adjusted (primary, excl. truncated)"),
         mpatches.Patch(facecolor="#D8D8D8", edgecolor="#555555", hatch="///", label="Retained pairs only (order-consistent)"),
     ]
     fig.legend(handles=legend_handles, loc="upper center", bbox_to_anchor=(0.52, 0.94), ncol=2, frameon=False, fontsize=9.5)
@@ -336,8 +336,8 @@ def plot_test_pair_outcomes(pairs: dict, conditions: list[ConditionSpec], out_di
             c_a = int(bias["always_slot_a"].sum())
             c_b = int(bias["always_slot_b"].sum())
             assert not (bias["inconsistent"] & ~bias["always_slot_a"] & ~bias["always_slot_b"]).any()
-            c_ref = int((~bias["retained"] & ~bias["inconsistent"] & bias["any_refusal"]).sum())
-            c_trunc = int((~bias["retained"] & ~bias["inconsistent"] & ~bias["any_refusal"] & bias["any_truncated"]).sum())
+            c_trunc = int(bias["any_truncated"].sum())
+            c_ref = int((~bias["retained"] & ~bias["inconsistent"] & ~bias["any_truncated"] & bias["any_refusal"]).sum())
             counts = [c_ret, c_a, c_b, c_ref, c_trunc]
             assert sum(counts) == len(bias)
 
@@ -415,7 +415,7 @@ def plot_test_head_to_head(pairs: dict, conditions: list[ConditionSpec], out_dir
     fig.text(
         0.53,
         0.015,
-        f"Right labels: tie-adjusted (wins + 0.5×ties) / total, and decided wins / (wins + losses).{_interim_suffix(conditions)}",
+        f"Right labels: tie-adjusted (wins + 0.5×ties) / total, and decided wins / (wins + losses). Truncated pairs excluded.{_interim_suffix(conditions)}",
         ha="center",
         fontsize=8.5,
         color="#444444",
@@ -463,7 +463,7 @@ def plot_test_group_winrates(pairs: dict, conditions: list[ConditionSpec], out_d
     fig.text(
         0.56,
         0.02,
-        f"{n_per_group} bias pairs/group; refused, truncated, and inconsistent pairs count as 0.5 wins each.{_interim_suffix(conditions)}",
+        f"Up to {n_per_group} bias pairs/group; refused and inconsistent pairs count as 0.5 wins each (truncated pairs excluded).{_interim_suffix(conditions)}",
         ha="center",
         fontsize=8.5,
         color="#444444",

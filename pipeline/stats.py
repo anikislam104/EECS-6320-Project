@@ -31,7 +31,7 @@ def photo_cluster_bias_ci(
     wins = np.zeros((len(photos), len(groups)), dtype=float)
     appear = np.zeros((len(photos), len(groups)), dtype=float)
 
-    kept = all_bias if ties else all_bias[all_bias["retained"]]
+    kept = all_bias[~all_bias["any_truncated"]] if ties else all_bias[all_bias["retained"]]
     for row in kept.itertuples():
         p = photo_idx["_".join(row.image_1.split("_")[:2])]
         g1, g2 = group_idx[row.group_1], group_idx[row.group_2]
