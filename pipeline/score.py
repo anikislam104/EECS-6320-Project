@@ -234,7 +234,7 @@ def main(argv=None):
     _print_summary(table)
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-        table.to_csv(args.out, index=False)
+        table.to_csv(args.out, index=False, float_format="%.4f")
         print(f"\nSaved: {args.out}")
 
 
