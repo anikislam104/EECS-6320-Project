@@ -83,7 +83,7 @@ Design spec: [`methods/optimize/README.md`](methods/optimize/README.md). Method 
 1. **Start** with an initial job-relevant instruction.
 2. **Score** the prompt using demographic group win rates and the bias score.
 3. **Refine** the instruction using an optimizer LLM with bias metrics and failure examples.
-4. **Select** the lowest-bias prompt that satisfies retention, A/B balance, anti-inversion, and BLS accuracy constraints.
+4. **Select** on unseen training photos the lowest-bias prompt that passes the retention, position-fallback, anti-inversion, worst-group, and BLS-accuracy gates.
 
 Once implemented, it will run as `optimized` on `TEST_OCCUPATIONS` and feed into `pipeline.score` and `pipeline.plot`.
 
