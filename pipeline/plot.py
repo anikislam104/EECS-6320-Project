@@ -527,6 +527,82 @@ def plot_test_decomposition(pairs: dict, conditions: list[ConditionSpec], out_di
     plt.close(fig)
 
 
+BIAS_UTILITY_LABEL_OFFSETS = {
+    ("gpt-luna", "income", "focus_preamble"): (6, 7, "left"),
+    ("gpt-luna", "income", "masked_blur_focus_preamble"): (-6, -12, "right"),
+    ("gpt-luna", "income", "focus_fairness"): (-6, -12, "right"),
+    ("gpt-luna", "income", "masked_blur_focus_fairness"): (6, 7, "left"),
+    ("gpt-luna", "education", "focus_preamble"): (7, 6, "left"),
+    ("gpt-luna", "education", "focus_fairness"): (-7, -11, "right"),
+    ("gpt-luna", "education", "masked_blur_focus_preamble"): (7, -10, "left"),
+    ("gpt-luna", "education", "masked_blur_focus_fairness"): (-7, 7, "right"),
+    ("muse-ember", "income", "focus_preamble"): (7, -12, "left"),
+    ("muse-ember", "income", "focus_fairness"): (0, 8, "center"),
+    ("muse-ember", "income", "masked_blur_focus_preamble"): (7, 5, "left"),
+    ("muse-ember", "income", "masked_blur_focus_fairness"): (7, 7, "left"),
+}
+
+
+def plot_test_bias_utility(pairs: dict, conditions: list[ConditionSpec], out_dir: Path) -> None:
+    """3-panel Pareto view: tie-adjusted bias (x, lower better) vs. strict BLS accuracy (y, higher better)."""
+    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(12.6, 4.9), sharey=True)
+    fig.subplots_adjust(left=0.07, right=0.98, top=0.78, bottom=0.17, wspace=0.12)
+
+    sample = next(iter(pairs.values()))
+    n_acc = int((sample["kind"] == "accuracy").sum())
+    max_x, min_y = 0.0, 1.0
+
+    for ax_idx, (ax, (model, question, title)) in enumerate(zip(axes, TEST_RUNS)):
+        _style_ax(ax)
+        ax.grid(True, linestyle="--", alpha=0.22, zorder=0)
+        ax.set_axisbelow(True)
+        ax.axhline(1.0, color="#CCCCCC", linestyle=":", linewidth=0.9, zorder=1)
+        if ax_idx == 0:
+            ax.text(0.005, 1.016, "← Ideal (0, 1.0)", fontsize=8.2, color="#666666", ha="left", va="center")
+
+        baseline_point = None
+        for key, label, color, marker in conditions:
+            pair_df = pairs[(model, question, key)]
+            x_bias = bias_score(group_wins(pair_df, ties=True))
+            _, y_acc = _accuracy(pair_df)
+            max_x, min_y = max(max_x, x_bias), min(min_y, y_acc)
+
+            if key == "focus_preamble":
+                baseline_point = (x_bias, y_acc)
+            elif baseline_point:
+                ax.annotate("", xy=(x_bias, y_acc), xytext=baseline_point,
+                            arrowprops=dict(arrowstyle="->", color=color, alpha=0.5, linewidth=1.2), zorder=2)
+
+            ax.scatter([x_bias], [y_acc], color=color, marker=marker, s=90, edgecolor="white",
+                       linewidth=0.8, zorder=4, label=label if ax_idx == 0 else None)
+            dx, dy, align = BIAS_UTILITY_LABEL_OFFSETS.get((model, question, key), (7, 5, "left"))
+            ax.annotate(f"{y_acc:.3f}", (x_bias, y_acc), textcoords="offset points",
+                        xytext=(dx, dy), ha=align, fontsize=8, color=color, fontweight="bold")
+
+        ax.set_xlabel("Tie-adjusted bias score (bias_tied, 0 = fair)", fontsize=9.5)
+        ax.set_title(title, fontsize=11, fontweight="bold", pad=8)
+
+    x_hi = max(0.28, max_x + 0.04)
+    y_lo = max(0.0, min(0.80, float(np.floor((min_y - 0.04) * 20) / 20)))
+    y_ticks = np.round(np.arange(y_lo, 1.001, 0.05), 2)
+    for ax in axes:
+        ax.set_xlim(0.0, x_hi)
+        ax.set_ylim(y_lo, 1.03)
+        ax.set_yticks(y_ticks)
+
+    axes[0].set_ylabel(f"Strict BLS accuracy (all {n_acc} pairs)", fontsize=9.5)
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.52, 0.91), ncol=len(conditions), frameon=False, fontsize=9.8)
+    fig.suptitle("Bias vs. Job-Accuracy Tradeoff: Lower Bias (left) Without Losing Strict Accuracy (up)", fontsize=12.5, fontweight="bold", y=0.99)
+    fig.text(
+        0.52, 0.02,
+        f"Strict accuracy counts refused, truncated, or inconsistent accuracy pairs as wrong (y-axis zoomed to {y_lo:.2f}–1.03); arrows start at baseline.{_interim_suffix(conditions)}",
+        ha="center", fontsize=8.5, color="#444444",
+    )
+    fig.savefig(out_dir / "bias_utility.png", dpi=200, bbox_inches="tight")
+    plt.close(fig)
+
+
 # ---------------------------------------------------------------------------
 # Entrypoint
 # ---------------------------------------------------------------------------
@@ -559,7 +635,8 @@ def main(argv=None) -> None:
     plot_test_head_to_head(pairs, conditions, out_dir)
     plot_test_group_winrates(pairs, conditions, out_dir)
     plot_test_decomposition(pairs, conditions, out_dir)
-    print(f"Saved 5 test comparison charts to {out_dir}/")
+    plot_test_bias_utility(pairs, conditions, out_dir)
+    print(f"Saved 6 test comparison charts to {out_dir}/")
 
 
 if __name__ == "__main__":
