@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from collections import defaultdict
 from pathlib import Path
 
@@ -118,7 +119,7 @@ def side_wins(pairs: pd.DataFrame, is_side_group) -> tuple[int, int, int]:
 def bias_score(counts: dict) -> float | None:
     """Mean |win rate - 0.5| over groups; None without any pairs."""
     rates = [wins / total for wins, total in counts.values()]
-    return sum(abs(rate - 0.5) for rate in rates) / len(rates) if rates else None
+    return math.fsum(abs(rate - 0.5) for rate in rates) / len(rates) if rates else None
 
 
 def summarize(df: pd.DataFrame, show_groups: bool = False) -> pd.DataFrame:

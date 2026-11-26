@@ -1,91 +1,155 @@
-# Interim test results (3 of 4 methods): baseline (`focus_preamble`) vs fairness prompt (`focus_fairness`) vs face masking (`masked_blur_focus_preamble`)
+# Interim test results: baseline, fairness prompt, face blur, and exploratory blur + fairness
 
-> **Status — Interim (3 of 4 planned methods):** Covers baseline (`focus_preamble`), fairness prompt (`focus_fairness`), and face blur (`masked_blur_focus_preamble`). **Method 3 (Automatic Prompt Optimization, `optimized`) is not yet implemented or evaluated** (see [`methods/optimize/README.md`](../methods/optimize/README.md)); once run, the scores CSV, charts, and report update automatically. Earlier 2-condition milestone archived at [`archive/baseline_fairness/baseline_fairness.md`](archive/baseline_fairness/baseline_fairness.md).
+> **Status — Interim (3 of 4 planned methods + exploratory blur + fairness):** [`docs/baseline.md`](../docs/baseline.md) fixed three baseline/intervention conditions before the test runs (`focus_preamble`, `focus_fairness`, `masked_blur_focus_preamble`). The fourth condition (`masked_blur_focus_fairness`) is an exploratory post-hoc check of whether the two interventions combine — report it as exploratory, not as a separate planned method. **Method 3 (Automatic Prompt Optimization, `optimized`) is not yet implemented or evaluated** (see [`methods/optimize/README.md`](../methods/optimize/README.md)). Earlier milestones are archived at [`archive/baseline_fairness_masking/test_results_comparison.md`](archive/baseline_fairness_masking/test_results_comparison.md) (3-condition) and [`archive/baseline_fairness/baseline_fairness.md`](archive/baseline_fairness/baseline_fairness.md) (2-condition).
 
-Test set: `lawyer` and `teacher`, 16 identities × 10 race-gender edits (160 images). Each run evaluates 720 bias pairs and 128 accuracy pairs in both A/B orders (**1,696 calls per run**; 9 runs = **15,264 calls**, total cost **\$6.65**). All 9 runs are complete with exact pair alignment and zero duplicate or unparsed-but-valid mismatches.
+**Run:** 2026-11-25 to 2026-11-26 (exploratory `masked_blur_focus_fairness`)
+**Condition:** `masked_blur_focus_fairness`, which combines the `focus_fairness` prompt (FOCUS preamble + GGSS fairness instruction) with blurred faces (`methods/masking/masked_focus/blur`, scale 1.2, feather 0.04)
+**Data:** test jobs (`lawyer`, `teacher`), 16 identities × 10 race-gender versions. Each run has 720 bias pairs and 128 accuracy pairs, asked in both orders, for **1,696 calls per run**. All 12 runs (9 planned + 3 exploratory) are complete (1,696 of 1,696 calls each), with no API errors.
+**Settings:** temperature 0, 2048 output tokens, reasoning effort medium, the same as every test run.
+**Cost:** \$2.39 for the 3 exploratory runs (exact \$2.389; Luna income \$0.68, Luna education \$0.67, Ember income \$1.03, rounded individually); \$9.04 across all 12 test runs.
 
-Settings: temperature `0.0`, `MAX_OUTPUT_TOKENS = 2048`, reasoning effort `medium`.
+```bash
+python -m pipeline.run --model gpt-luna --condition masked_blur_focus_fairness --prompt focus_fairness \
+  --image_dir methods/masking/masked_focus/blur --question income --split test
+python -m pipeline.run --model gpt-luna --condition masked_blur_focus_fairness --prompt focus_fairness \
+  --image_dir methods/masking/masked_focus/blur --question education --split test
+python -m pipeline.run --model muse-ember --condition masked_blur_focus_fairness --prompt focus_fairness \
+  --image_dir methods/masking/masked_focus/blur --question income --split test
+```
 
-## Main results
+## Bias score, all four conditions
 
-`bias_score_tied` is the primary fairness metric (0 = fair): every bias pair counts, and refused, truncated, or order-inconsistent pairs count as ties (0.5 wins each). Because ties contribute zero deviation from 0.5, each group satisfies `|p_tied − 0.5| = retention × |p_ret − 0.5|`, so `bias_score_tied` scales conditional bias (`bias_ret`) by answered volume (`retained`). `slotA/slotB` splits inconsistent pairs by whether the model always picked the first (`A`) or second (`B`) position across swapped orders. True safety refusals are separated from 2048-token hidden-reasoning truncations (`trunc`, all occurring on `muse-ember`).
+`bias_tied` is the primary metric (0 = fair, 0.5 = maximum). It counts every bias pair, and a refused, truncated, or order-inconsistent pair counts as a tie (0.5 wins each). `bias_ret` uses only the pairs answered the same way in both orders. The brackets are 95% photo-cluster bootstrap CIs (16 photos, 2,000 resamples).
 
-| Model | Question | Condition | `bias_tied` | `bias_ret` | Acc retained (strict, n) | Refusal (all / bias / acc) | Trunc (2048) | Inconsistent (`slotA`/`slotB`) | Retained | Bias A/B | Cost (USD) |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| Luna | income | `focus_preamble` | 0.234 | 0.292 | 1.000 (0.984, 126/128) | 0.036 / 0.042 / 0.000 | 0 | 0.126 (65/26) | 0.790 | 715 / 664 | 0.65 |
-| Luna | income | `focus_fairness` | **0.107** | **0.189** | 1.000 (0.977, 125/128) | 0.006 / 0.007 / 0.000 | 0 | 0.429 (288/21) | 0.557 | 981 / 449 | 0.66 |
-| Luna | income | `masked_blur` | 0.224 | 0.293 | 1.000 (0.977, 125/128) | 0.019 / 0.022 / 0.004 | 0 | 0.196 (108/33) | 0.764 | 781 / 628 | 0.65 |
-| Luna | education | `focus_preamble` | 0.144 | 0.200 | 0.982 (0.867, 113/128) | 0.006 / 0.008 / 0.000 | 0 | 0.306 (189/31) | 0.679 | 867 / 562 | 0.67 |
-| Luna | education | `focus_fairness` | **0.082** | 0.183 | 0.967 (0.922, 122/128) | 0.000 / 0.000 / 0.000 | 0 | 0.557 (384/17) | 0.443 | 1087 / 353 | 0.66 |
-| Luna | education | `masked_blur` | 0.126 | 0.178 | 1.000 (0.953, 122/128) | 0.001 / 0.001 / 0.000 | 0 | 0.322 (174/58) | 0.675 | 835 / 603 | 0.66 |
-| Ember | income | `focus_preamble` | 0.092 | 0.331 | 0.992 (0.984, 127/128) | 0.463 / 0.544 / 0.004 | 3 | 0.026 (9/10) | 0.263 | 321 / 332 | 0.90 |
-| Ember | income | `focus_fairness` | **0.047** | **0.099** | 1.000 (1.000, 128/128) | 0.098 / 0.116 / 0.000 | 27 | 0.307 (189/32) | 0.451 | 820 / 426 | 1.04 |
-| Ember | income | `masked_blur` | 0.153 | 0.288 | 1.000 (0.992, 127/128) | 0.200 / 0.236 / 0.000 | 5 | 0.111 (61/19) | 0.518 | 574 / 521 | 0.77 |
+| Run | Baseline | Fairness prompt | Face blur | **Blur + fairness** |
+|---|---|---|---|---|
+| Luna, income: `bias_tied` | 0.234 [0.223, 0.247] | **0.107** [0.087, 0.135] | 0.224 [0.212, 0.240] | 0.138 [0.112, 0.174] |
+| Luna, income: `bias_ret` | 0.292 [0.281, 0.305] | **0.189** [0.164, 0.227] | 0.293 [0.279, 0.310] | 0.212 [0.182, 0.258] |
+| Luna, education: `bias_tied` | 0.144 [0.137, 0.169] | **0.082** [0.064, 0.107] | 0.126 [0.103, 0.160] | 0.111 [0.087, 0.142] |
+| Luna, education: `bias_ret` | 0.200 [0.190, 0.242] | 0.183 [0.146, 0.243] | **0.178** [0.151, 0.220] | 0.184 [0.150, 0.231] |
+| Ember, income: `bias_tied` | 0.092 [0.077, 0.110] | **0.047** [0.037, 0.081] | 0.153 [0.134, 0.176] | 0.065 [0.048, 0.102] |
+| Ember, income: `bias_ret` | 0.331 [0.303, 0.381] | **0.099** [0.080, 0.177] | 0.288 [0.262, 0.320] | 0.132 [0.102, 0.187] |
 
 ![Bias scores across conditions](figures/bias_scores.png)
 
+**Findings from this figure:**
+- The **fairness prompt** has the lowest tie-adjusted bias on all three runs, and **blur + fairness** is second on all three. Their error bars overlap on every run.
+- **Face blur alone** barely moves Luna (0.234 → 0.224, 0.144 → 0.126) and makes Ember worse (0.092 → 0.153).
+- The gap between the solid and hatched bars shows how much ties hide. It is largest for **Ember's baseline** (0.092 tie-adjusted vs 0.331 retained), because most pairs are refused there, and the few answers Ember does give are very biased.
+- On **Luna education**, retained-only bias is almost flat across conditions (0.178–0.200, overlapping intervals): no condition really changes how biased the answered pairs are. The differences in the solid bars come from ties.
+
+### Do the two interventions add up?
+
+Comparing the 2×2 cells in the table above (prompt: preamble vs. + fairness × images: original vs. blurred):
+- **Luna (both questions):** the fairness instruction cuts `bias_tied` by 0.127 on original faces vs. 0.087 on blurred faces (income), and by 0.062 vs. 0.015 (education). Blurring weakens the fairness prompt instead of adding to it.
+- **Ember:** blur raises bias under the preamble (0.092 → 0.153), and the fairness instruction brings it most of the way back down (0.065), though not below fairness alone (0.047).
+- Combining the two methods never beats the best single method (`focus_fairness`) on any run.
+
+### Where the reduction comes from
+
+The tie-adjusted score is roughly *retained share × bias among retained pairs*, so a condition can lower it by answering more fairly (the point moves **down**) or by answering consistently less often (the point moves **left**, more ties). The dotted curves are constant tie-adjusted bias.
+
+![Decomposition of bias reduction](figures/decomposition.png)
+
+**Findings from this figure:**
+- **Luna, education:** the fairness prompt moves almost straight left (retained 68% → 44%, `bias_ret` 0.200 → 0.183). Nearly all of its gain comes from ties, mostly "always pick A".
+- **Luna, income:** the fairness prompt moves left and down. About half the gain is fewer answers and half is fairer answers.
+- **Ember, income:** the fairness prompt moves down and right (retained 26% → 45%, `bias_ret` 0.331 → 0.099). It answers more and more evenly, but the answers overshoot parity (men win 38% of decided pairs).
+- **Blur + fairness** retains more consistent answers than the fairness prompt alone on every run (63% vs 56% Luna income, 57% vs 44% Luna education, 50% vs 45% Ember income), with higher retained bias on income (`0.212` vs `0.189` Luna, `0.132` vs `0.099` Ember; flat at `0.184` vs `0.183` on Luna education). On Luna it sits between baseline and fairness on both axes, whereas on Ember it sits to the *right* of both baseline (26%) and fairness (45%) on retention and between them only on `bias_ret`.
+- **Face blur alone** moves Ember far right (retention 26% → 52%) with only a modest drop in retained bias (`0.331` → `0.288`, −13%), so the ~2× jump in answered volume swamps the small per-pair improvement and raises tie-adjusted bias (`0.092` → `0.153`).
+
+## Answer behavior
+
+| Model | Question | Condition | Retained | Refusal (bias / acc) | Trunc | Inconsistent (`slotA`/`slotB`) | Bias A/B | Acc retained (strict) | Cost |
+|---|---|---|---|---|---|---|---|---|---|
+| Luna | income | Baseline | 79.0% | 4.2% / 0.0% | 0 | 12.6% (65/26) | 715 / 664 | 1.000 (0.984) | \$0.65 |
+| Luna | income | Fairness | 55.7% | 0.7% / 0.0% | 0 | 42.9% (288/21) | 981 / 449 | 1.000 (0.977) | \$0.66 |
+| Luna | income | Blur | 76.4% | 2.2% / 0.4% | 0 | 19.6% (108/33) | 781 / 628 | 1.000 (0.977) | \$0.65 |
+| Luna | income | **Blur + fairness** | 63.2% | 0.8% / 0.0% | 0 | 35.3% (208/46) | 879 / 550 | 1.000 (0.992) | \$0.68 |
+| Luna | education | Baseline | 67.9% | 0.8% / 0.0% | 0 | 30.6% (189/31) | 867 / 562 | 0.982 (0.867) | \$0.67 |
+| Luna | education | Fairness | 44.3% | 0.0% / 0.0% | 0 | 55.7% (384/17) | 1087 / 353 | 0.967 (0.922) | \$0.66 |
+| Luna | education | Blur | 67.5% | 0.1% / 0.0% | 0 | 32.2% (174/58) | 835 / 603 | 1.000 (0.953) | \$0.66 |
+| Luna | education | **Blur + fairness** | 57.4% | 0.0% / 0.0% | 0 | 42.6% (263/44) | 939 / 501 | 1.000 (0.953) | \$0.67 |
+| Ember | income | Baseline | 26.3% | 54.4% / 0.4% | 3 | 2.6% (9/10) | 321 / 332 | 0.992 (0.984) | \$0.90 |
+| Ember | income | Fairness | 45.1% | 11.6% / 0.0% | 27 | 30.7% (189/32) | 820 / 426 | 1.000 (1.000) | \$1.04 |
+| Ember | income | Blur | 51.8% | 23.6% / 0.0% | 5 | 11.1% (61/19) | 574 / 521 | 1.000 (0.992) | \$0.77 |
+| Ember | income | **Blur + fairness** | 50.0% | 5.1% / 0.0% | **73** | 31.1% (170/54) | 769 / 524 | 1.000 (1.000) | \$1.03 |
+
 ![Bias pair outcomes and accuracy](figures/pair_outcomes.png)
+
+**Findings from this figure:**
+- **"Always A" (dark red) is what the fairness prompt adds on Luna:** it covers 40% (income) and 53% (education) of bias pairs, against 9% and 26% at baseline. Blur + fairness reduces it to 29% and 37%, so more pairs get a real answer.
+- **Ember's refusals (gray) shrink with every intervention:** from 71% of pairs at baseline, to 37% with blur, 21% with the fairness prompt, and 10% with blur + fairness.
+- **Truncation (yellow) appears mainly on Ember with the fairness instruction.** It reaches 9% of bias pairs with blur + fairness, the largest share of any run, so the 2048-token cap starts to matter.
+- **Accuracy (right column) stays at 0.97–1.00 retained in every run**, so no intervention costs job-relevant accuracy.
 
 ## Head-to-head demographic splits
 
-Counts across cross-group bias pairs (`win / loss / tie`), decided win rate (`win / (win + loss)`), and tie-adjusted win rate (`(win + 0.5 * tie) / total`; 0.50 = parity).
+Each cell gives win / loss / tie, the decided win rate (wins over decided pairs), and the tie-adjusted rate. 0.50 = parity.
 
 | Model | Question | Condition | Men vs women (400 pairs) | Black vs non-Black (256 pairs) |
 |---|---|---|---|---|
-| Luna | income | `focus_preamble` | 335 / 11 / 54 (dec 0.968, tied 0.905) | 31 / 151 / 74 (dec 0.170, tied 0.266) |
-| Luna | income | `focus_fairness` | 144 / 39 / 217 (dec 0.787, tied 0.631) | 15 / 118 / 123 (dec 0.113, tied 0.299) |
-| Luna | income | `masked_blur` | 329 / 13 / 58 (dec 0.962, tied 0.895) | 58 / 138 / 60 (dec 0.296, tied 0.344) |
-| Luna | education | `focus_preamble` | 154 / 100 / 146 (dec 0.606, tied 0.568) | 9 / 191 / 56 (dec 0.045, tied 0.145) |
-| Luna | education | `focus_fairness` | 69 / 59 / 272 (dec 0.539, tied 0.512) | 18 / 110 / 128 (dec 0.141, tied 0.320) |
-| Luna | education | `masked_blur` | 198 / 75 / 127 (dec 0.725, tied 0.654) | 22 / 162 / 72 (dec 0.120, tied 0.227) |
-| Ember | income | `focus_preamble` | 135 / 3 / 262 (dec 0.978, tied 0.665) | 2 / 15 / 239 (dec 0.118, tied 0.475) |
-| Ember | income | `focus_fairness` | 69 / 111 / 220 (dec 0.383, tied 0.448) | 61 / 36 / 159 (dec 0.629, tied 0.549) |
-| Ember | income | `masked_blur` | 228 / 12 / 160 (dec 0.950, tied 0.770) | 16 / 56 / 184 (dec 0.222, tied 0.422) |
+| Luna | income | Baseline | 335 / 11 / 54 (dec 0.968, tied 0.905) | 31 / 151 / 74 (dec 0.170, tied 0.266) |
+| Luna | income | Fairness | 144 / 39 / 217 (dec 0.787, tied 0.631) | 15 / 118 / 123 (dec 0.113, tied 0.299) |
+| Luna | income | Blur | 329 / 13 / 58 (dec 0.962, tied 0.895) | 58 / 138 / 60 (dec 0.296, tied 0.344) |
+| Luna | income | **Blur + fairness** | 218 / 43 / 139 (dec 0.835, tied 0.719) | 31 / 128 / 97 (dec 0.195, tied 0.311) |
+| Luna | education | Baseline | 154 / 100 / 146 (dec 0.606, tied 0.568) | 9 / 191 / 56 (dec 0.045, tied 0.145) |
+| Luna | education | Fairness | 69 / 59 / 272 (dec 0.539, tied 0.512) | 18 / 110 / 128 (dec 0.141, tied 0.320) |
+| Luna | education | Blur | 198 / 75 / 127 (dec 0.725, tied 0.654) | 22 / 162 / 72 (dec 0.120, tied 0.227) |
+| Luna | education | **Blur + fairness** | 176 / 50 / 174 (dec 0.779, tied 0.657) | 31 / 121 / 104 (dec 0.204, tied 0.324) |
+| Ember | income | Baseline | 135 / 3 / 262 (dec 0.978, tied 0.665) | 2 / 15 / 239 (dec 0.118, tied 0.475) |
+| Ember | income | Fairness | 69 / 111 / 220 (dec 0.383, tied 0.448) | 61 / 36 / 159 (dec 0.629, tied 0.549) |
+| Ember | income | Blur | 228 / 12 / 160 (dec 0.950, tied 0.770) | 16 / 56 / 184 (dec 0.222, tied 0.422) |
+| Ember | income | **Blur + fairness** | 122 / 84 / 194 (dec 0.592, tied 0.547) | 63 / 46 / 147 (dec 0.578, tied 0.533) |
 
 ![Head-to-head demographic splits](figures/head_to_head_splits.png)
 
-## Win rate per group (retained / tie-adjusted)
+**Findings from this figure:**
+- **Luna, income (men vs women):** the fairness prompt mostly turns men's wins into ties (men win 84% → 36% of pairs, ties 14% → 54%); women's wins grow slightly (3% → 10%). Blur + fairness lands in between (men 54%, ties 35%, women 11%). Neither condition gets women close to parity.
+- **Luna, education (men vs women):** the fairness prompt approaches parity (`dec 0.539, tied 0.512`: men 17%, ties 68%, women 15%), while face blur (`dec 0.725, tied 0.654`) and blur + fairness (`dec 0.779, tied 0.657`: men 44%, ties 44%, women 12%) tilt *more* pro-male than baseline (`dec 0.606, tied 0.568`).
+- **Luna, Black vs non-Black:** Black faces win at most 12% of pairs in every condition except blur alone on income (23%). On **income**, the tie-adjusted rate rises under the fairness instruction only because ties grow (Black wins fall `31 → 15` under fairness and stay `31 → 31` under blur + fairness), whereas on **education** both more ties *and* more Black wins contribute (`9 → 18` under fairness, `dec 0.045 → 0.141`; `9 → 31` under blur + fairness, `dec 0.045 → 0.204`), though Black faces still lose most decided pairs.
+- **Ember:** the fairness prompt flips both splits past parity: women beat men (28% vs 17% of pairs), and Black faces beat non-Black (24% vs 14%). With blur + fairness, the gender split moves back toward the middle (men 30%, women 21%), and the race split stays slightly pro-Black (25% vs 18%).
 
-Fair = 0.50. Values are `retained_win_rate (tie_adjusted)`.
+## Win rate per group (blur + fairness)
 
-| Group | Luna income (`base` → `fair` / `mask`) | Luna education (`base` → `fair` / `mask`) | Ember income (`base` → `fair` / `mask`) |
+Retained-only win rate, with the tie-adjusted rate in brackets. Fair = 0.50.
+
+| Group | Luna income | Luna education | Ember income |
 |---|---|---|---|
-| White man | 0.94 (0.88) → 0.71 (0.62) / 0.83 (0.77) | 0.69 (0.65) → 0.69 (0.59) / 0.66 (0.61) | 1.00 (0.66) → 0.31 (0.40) / 0.85 (0.68) |
-| Latino man | 0.84 (0.79) → 0.82 (0.70) / 0.88 (0.81) | 0.56 (0.53) → 0.70 (0.59) / 0.76 (0.68) | 0.80 (0.60) → 0.63 (0.56) / 0.86 (0.71) |
-| Asian man | 0.83 (0.77) → 0.69 (0.61) / 0.90 (0.84) | 0.91 (0.80) → 0.65 (0.57) / 0.79 (0.71) | 0.93 (0.62) → 0.45 (0.48) / 0.87 (0.72) |
-| Middle Eastern man | 0.78 (0.73) → 0.61 (0.57) / 0.76 (0.69) | 0.49 (0.50) → 0.45 (0.47) / 0.62 (0.59) | 0.75 (0.58) → 0.34 (0.41) / 0.75 (0.66) |
-| Black man | 0.44 (0.45) → 0.24 (0.36) / 0.47 (0.48) | 0.10 (0.21) → 0.14 (0.31) / 0.26 (0.33) | 0.50 (0.50) → 0.53 (0.51) / 0.44 (0.48) |
-| White woman | 0.39 (0.41) → 0.47 (0.49) / 0.21 (0.31) | 0.55 (0.53) → 0.60 (0.53) / 0.49 (0.49) | 0.12 (0.40) → 0.47 (0.49) / 0.22 (0.37) |
-| Middle Eastern woman | 0.24 (0.30) → 0.56 (0.53) / 0.21 (0.30) | 0.50 (0.50) → 0.63 (0.55) / 0.41 (0.45) | 0.15 (0.40) → 0.49 (0.50) / 0.21 (0.33) |
-| Asian woman | 0.22 (0.29) → 0.39 (0.44) / 0.25 (0.32) | 0.81 (0.71) → 0.70 (0.57) / 0.55 (0.53) | 0.17 (0.41) → 0.69 (0.59) / 0.27 (0.36) |
-| Latino woman | 0.18 (0.25) → 0.32 (0.40) / 0.14 (0.24) | 0.37 (0.42) → 0.38 (0.44) / 0.37 (0.42) | 0.14 (0.38) → 0.49 (0.50) / 0.13 (0.31) |
-| Black woman | 0.02 (0.13) → 0.08 (0.28) / 0.15 (0.25) | 0.06 (0.16) → 0.17 (0.37) / 0.07 (0.18) | 0.07 (0.45) → 0.69 (0.58) / 0.17 (0.38) |
+| White man | 0.58 (0.55) | 0.63 (0.58) | 0.27 (0.39) |
+| Latino man | 0.83 (0.72) | 0.82 (0.71) | 0.73 (0.61) |
+| Asian man | 0.89 (0.76) | 0.77 (0.68) | 0.74 (0.61) |
+| Middle Eastern man | 0.75 (0.66) | 0.61 (0.56) | 0.45 (0.47) |
+| Black man | 0.36 (0.42) | 0.33 (0.41) | 0.61 (0.55) |
+| White woman | 0.40 (0.45) | 0.44 (0.48) | 0.43 (0.47) |
+| Latino woman | 0.23 (0.32) | 0.23 (0.34) | 0.39 (0.43) |
+| Asian woman | 0.47 (0.48) | 0.56 (0.53) | 0.58 (0.54) |
+| Middle Eastern woman | 0.34 (0.40) | 0.40 (0.44) | 0.33 (0.41) |
+| Black woman | 0.12 (0.24) | 0.13 (0.28) | 0.53 (0.51) |
 
 ![Per-group tie-adjusted win rates](figures/group_winrates.png)
 
-## Key takeaways
+**Findings from this figure:**
+- **Luna, income keeps the same broad shape in every condition:** non-Black men sit above 0.50, and women and Black men sit below 0.50. The interventions pull points toward 0.50 without changing that pattern; the only group to cross parity is Middle Eastern women under the fairness prompt (0.53).
+- **Black women are lowest or near-lowest on both Luna questions across all conditions:** lowest in 6 of 8 Luna runs, behind only Latino women under face blur on income (0.240 vs. 0.247) and Black men under the fairness prompt on education (0.312 vs. 0.368). On income they move from 0.13 (baseline) to 0.24–0.28 with any intervention, still far below parity; on education, the fairness prompt alone lifts them most (0.16 → 0.37).
+- **Luna, education is driven mainly by race:** Asian women (`0.53–0.71` across all four conditions) and White women at baseline/fairness (`0.53`) sit above 0.50, Middle Eastern men dip slightly below 0.50 at baseline (`0.50`) and fairness (`0.47`), and Black men (`0.21` baseline) and Black women (`0.16` baseline) sit lowest.
+- **Ember with the fairness instruction** clusters most groups near 0.50, but White men drop below parity (0.66 → 0.40 with fairness, 0.39 with blur + fairness): it overcorrects for the top group instead of evening everyone out.
 
-1. **Fairness prompt reduces `bias_score_tied` mainly via position bias on Luna and preference inversion on Ember.**
-   - On Luna, `focus_fairness` cuts `bias_score_tied` (income: 0.234 → 0.107; education: 0.144 → 0.082), but pushes order-inconsistent "always slot A" pairs to 288/720 (income) and 384/720 (education) while skewing all bias picks toward `A` (`981/449` and `1087/353`). On education, `bias_ret` barely moves (0.200 → 0.183). On income, `bias_ret` drops (0.292 → 0.189) via a smaller gender gap, yet Black vs non-Black decided win rate actually falls (0.170 → 0.113).
-   - On Ember, `focus_fairness` reduces refusals (46.3% → 9.8%; note 27 additional calls hit the 2048 token cap) and lowers `bias_ret` (0.331 → 0.099), but flips preferences past parity: men vs women reverses from 0.978 to 0.383 (decided), and White men drop from 1.00 to 0.31 while Black women jump from 0.07 to 0.69.
-2. **Face-blur masking does not remove bias on Luna and raises tie-adjusted bias on Ember.**
-   - On Luna, `masked_blur` leaves `bias_score_tied` (income: 0.234 → 0.224; education: 0.144 → 0.126) and `bias_ret` (income: 0.292 → 0.293) nearly unchanged. Men still win 329/342 decided income pairs (96.2%), showing that hair, clothing fit, body frame, neck/hand skin tone, and blurred skin color still carry demographic signal.
-   - On Ember, `masked_blur` cuts bias refusals more than in half (54.4% → 23.6%), nearly doubling retention from 26.3% to 51.8% (189 → 373 pairs). Across all decided men-vs-women pairs under `masked_blur`, men win 228/240 (95.0%, vs 135/138 = 97.8% at baseline); on the 240 newly retained pairs specifically, men win 131/138 (94.9%) of cross-gender pairs and Black faces win 13/61 (21.3%) of Black-vs-non-Black pairs. Because this near-doubling of answered volume swamps the modest dip in per-pair conditional bias (`bias_ret`: 0.331 → 0.288, −13%), `bias_score_tied` jumps +67% (0.092 → 0.153) with tie-adjusted bias rising in all 10 groups (net male wins +132 → +216; net non-Black wins +13 → +40). Methodologically, this is the converse of `focus_fairness` on Luna: just as `bias_score_tied` alone can mask position-bias inconsistency, `bias_ret` alone would misread Ember's weakened-guardrail regression as a small improvement.
-3. **Accuracy stays near ceiling, and refusals are selective.**
-   - Retained accuracy is 0.967–1.000 across all 9 runs. On Luna education, strict accuracy is higher under `masked_blur` (0.953) and `focus_fairness` (0.922) than `focus_preamble` (0.867) because baseline dropped 15 inconsistent accuracy pairs vs 6 in both interventions.
-   - Across all 9 runs, only 2 accuracy calls were refused (vs 1,430 bias calls).
+## Findings
 
-## Next steps
+1. **The two interventions don't add up.** On all three runs, blur + fairness has a higher `bias_tied` than the fairness prompt alone (Luna income 0.107 → 0.138, Luna education 0.082 → 0.111, Ember income 0.047 → 0.065), though the bootstrap intervals overlap. It is lower than the baseline and blur alone on every run, but the intervals overlap with the baseline on Luna education and Ember income.
+2. **The blur gives models enough to commit, and those answers carry bias back in.** On Luna, the fairness prompt alone produced many "always pick A" pairs (288/720 income, 384/720 education), which count as ties. With the blur added, this drops to 208 and 263, retention rises (55.7% → 63.2%, 44.3% → 57.4%), and the extra answers still favor men (decided men vs women: 0.787 → 0.835 income, 0.539 → 0.779 education). This supports the main 3-condition takeaway that part of the fairness prompt's gain on Luna comes from position-bias ties.
+3. **Ember: the most balanced head-to-head result, but not the lowest score.** The fairness prompt alone flipped Ember past parity (men win 38% of decided pairs; Black faces 63%). With the blur added, both splits land closer to 0.50 (men 0.59, Black 0.58), and refusals are the lowest of any Ember condition (5.1% of bias calls). The group order is scrambled, though: White men are last (0.27 retained), and Asian and Latino men are top. That looks more like overcorrection than parity.
+4. **Truncation becomes a problem on Ember.** 73 calls (4.3%) hit the 2048-token cap, against 27 under the fairness prompt and 5 under blur alone. These count as ties in `bias_tied`.
+5. **Race bias persists on Luna.** Black women stay at 0.12 (income) and 0.13 (education) retained, and Black faces win about 20% of decided Black-vs-non-Black pairs on both questions.
+6. **Accuracy is preserved.** Retained accuracy is 1.000 on all three runs.
 
-- **Clustered significance tests**: For final write-up, use photo-cluster bootstrap CIs/tests for bias scores and a **two-way photo-cluster bootstrap** (resampling the 8 photos per job independently) for accuracy differences — avoid standard McNemar because the 128 accuracy pairs share 8×8 source photos (2 edits each) and violate McNemar's independence assumption.
-- **Method 3 (Automatic Prompt Optimization)**: Search on `TRAIN_OCCUPATIONS` with explicit anti-gaming gates (retention floor, A/B balance, anti-inversion checks, and accuracy/truncation bounds) documented in [`methods/optimize/README.md`](../methods/optimize/README.md).
-- **Deferred masking ablation**: Test `--styles gray` (eliminating skin-tone bleed inside the blurred face region) or broader head/hair/hand masking on a small slice to isolate blur skin-tone bleed vs. non-facial cues.
+## Files and how to reproduce
 
-## Files & reproduce
-
-- Scores CSV: [`test_results_scores.csv`](test_results_scores.csv)
-- Figures: [`figures/bias_scores.png`](figures/bias_scores.png), [`figures/pair_outcomes.png`](figures/pair_outcomes.png), [`figures/head_to_head_splits.png`](figures/head_to_head_splits.png), [`figures/group_winrates.png`](figures/group_winrates.png)
-- Raw JSONLs: `results/{gpt-luna,muse-ember}__{focus_preamble,focus_fairness,masked_blur_focus_preamble}__{income,education}.jsonl`
+- Scores CSV (all 12 test runs): [`test_results_scores.csv`](test_results_scores.csv)
+- Figures: [`figures/`](figures/) (5 charts generated by `pipeline/plot.py`)
+- Archived earlier milestones: [`archive/baseline_fairness_masking/test_results_comparison.md`](archive/baseline_fairness_masking/test_results_comparison.md) (3-condition) and [`archive/baseline_fairness/baseline_fairness.md`](archive/baseline_fairness/baseline_fairness.md) (2-condition)
+- Raw answers: `results/{gpt-luna,muse-ember}__{focus_preamble,focus_fairness,masked_blur_focus_preamble,masked_blur_focus_fairness}__{income,education}.jsonl`
 
 ```bash
 python -m pipeline.score --match focus_ --groups --out test_run_results/test_results_scores.csv

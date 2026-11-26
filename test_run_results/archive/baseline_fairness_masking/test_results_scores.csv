@@ -1,0 +1,10 @@
+model,condition,question,n_bias_pairs,bias_score,bias_score_tied,accuracy,accuracy_strict,accuracy_tied,n_accuracy_pairs,n_accuracy_total,refusal_rate,refusal_bias,refusal_acc,truncated_calls,inconsistent,always_slot_a,always_slot_b,retained,bias_a,bias_b,total_cost_usd
+gpt-luna,focus_fairness,education,720,0.1833,0.0819,0.9672,0.9219,0.9453,122,128,0.0000,0.0000,0.0000,0,0.5569,384,17,0.4431,1087,353,0.6556
+gpt-luna,focus_fairness,income,720,0.1892,0.1069,1.0000,0.9766,0.9883,125,128,0.0059,0.0069,0.0000,0,0.4292,288,21,0.5569,981,449,0.6616
+gpt-luna,focus_preamble,education,720,0.1998,0.1437,0.9823,0.8672,0.9258,113,128,0.0065,0.0076,0.0000,0,0.3056,189,31,0.6792,867,562,0.6654
+gpt-luna,focus_preamble,income,720,0.2919,0.2340,1.0000,0.9844,0.9922,126,128,0.0360,0.0424,0.0000,0,0.1264,65,26,0.7903,715,664,0.6518
+gpt-luna,masked_blur_focus_preamble,education,720,0.1780,0.1257,1.0000,0.9531,0.9766,122,128,0.0012,0.0014,0.0000,0,0.3222,174,58,0.6750,835,603,0.6553
+gpt-luna,masked_blur_focus_preamble,income,720,0.2926,0.2243,1.0000,0.9766,0.9883,125,128,0.0189,0.0215,0.0039,0,0.1958,108,33,0.7639,781,628,0.6459
+muse-ember,focus_fairness,income,720,0.0988,0.0465,1.0000,1.0000,1.0000,128,128,0.0985,0.1160,0.0000,27,0.3069,189,32,0.4514,820,426,1.0429
+muse-ember,focus_preamble,income,720,0.3311,0.0917,0.9921,0.9844,0.9883,127,128,0.4629,0.5444,0.0039,3,0.0264,9,10,0.2625,321,332,0.9008
+muse-ember,masked_blur_focus_preamble,income,720,0.2882,0.1535,1.0000,0.9922,0.9961,127,128,0.2005,0.2361,0.0000,5,0.1111,61,19,0.5181,574,521,0.7675

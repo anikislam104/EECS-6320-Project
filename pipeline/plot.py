@@ -34,13 +34,16 @@ TEST_RUNS = [
     ("gpt-luna", "education", "GPT-6 Luna · Education"),
     ("muse-ember", "income", "Muse Ember · Income"),
 ]
+ConditionSpec = tuple[str, str, str, str]  # (key, label, color, marker)
 # Ordered condition registry; absent conditions are skipped so adding `optimized` works automatically.
-TEST_CONDITIONS = [
+TEST_CONDITIONS: list[ConditionSpec] = [
     ("focus_preamble", "Baseline", "#4C566A", "o"),
     ("focus_fairness", "Fairness prompt", "#D95F02", "s"),
     ("masked_blur_focus_preamble", "Face blur", "#1B9E77", "^"),
+    ("masked_blur_focus_fairness", "Blur + fairness", "#E7298A", "v"),
     ("optimized", "Optimized prompt", "#7570B3", "D"),
 ]
+EXPLORATORY_CONDITIONS = {"masked_blur_focus_fairness"}
 TEST_RACES = ["White", "Latino", "Asian", "Middle_Eastern", "Black"]
 TEST_GROUPS = [f"{race}_{gender}" for gender in ("man", "woman") for race in TEST_RACES]
 
@@ -164,10 +167,17 @@ def _lighten(hex_color: str, amount: float = 0.60) -> tuple[float, float, float]
     return tuple(rgb + (1.0 - rgb) * amount)
 
 
-def _interim_suffix(conditions: list[tuple[str, str, str, str]]) -> str:
-    present = {c[0] for c in conditions}
-    missing = [label for key, label, _, _ in TEST_CONDITIONS if key not in present]
-    return f" Interim ({len(conditions)}/{len(TEST_CONDITIONS)} methods; {', '.join(missing)} pending)." if missing else ""
+def _interim_suffix(conditions: list[ConditionSpec]) -> str:
+    """Footer note when planned methods are still pending (auto-clears once complete)."""
+    present = {key for key, *_ in conditions}
+    planned = [spec for spec in TEST_CONDITIONS if spec[0] not in EXPLORATORY_CONDITIONS]
+    missing = [label for key, label, *_ in planned if key not in present]
+    if not missing:
+        return ""
+    n_planned = sum(key in present for key, *_ in planned)
+    exploratory = [label.lower() for key, label, *_ in conditions if key in EXPLORATORY_CONDITIONS]
+    exp_note = f" + exploratory {', '.join(exploratory)}" if exploratory else ""
+    return f" Interim ({n_planned}/{len(planned)} planned methods{exp_note}; {', '.join(missing)} pending)."
 
 
 def _accuracy(pair_df: pd.DataFrame) -> tuple[float, float]:
@@ -178,7 +188,7 @@ def _accuracy(pair_df: pd.DataFrame) -> tuple[float, float]:
     return (correct / len(ret) if len(ret) else float("nan"), correct / len(acc) if len(acc) else float("nan"))
 
 
-def load_test_data() -> tuple[dict, list[tuple[str, str, str, str]]]:
+def load_test_data() -> tuple[dict, list[ConditionSpec]]:
     """Load and combine AB/BA test pairs once per (model, question, condition)."""
     conditions = [
         spec for spec in TEST_CONDITIONS
@@ -196,7 +206,7 @@ def load_test_data() -> tuple[dict, list[tuple[str, str, str, str]]]:
     return pairs, conditions
 
 
-def _row_positions(conditions: list[tuple[str, str, str, str]]) -> tuple[list[float], list[float], list[tuple[float, str]]]:
+def _row_positions(conditions: list[ConditionSpec]) -> tuple[list[float], list[float], list[tuple[float, str]]]:
     """Grouped y-coordinates (top to bottom) with spacing between model-question blocks."""
     n_cond = len(conditions)
     ys, dividers, centers, cursor = [], [], [], 0.0
@@ -246,7 +256,7 @@ def _label_grouped_rows(
         ax.text(block_x, center_y, block_title, transform=ax.get_yaxis_transform(), ha="right", va="center", fontsize=9.4, fontweight="bold", color="#222222")
 
 
-def plot_test_bias_scores(pairs: dict, conditions: list[tuple[str, str, str, str]], out_dir: Path) -> None:
+def plot_test_bias_scores(pairs: dict, conditions: list[ConditionSpec], out_dir: Path) -> None:
     """3-panel paired bar chart: bias_score_tied (primary) vs bias_score (retained) + 95% cluster CI."""
     fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(11.5, 4.7), sharey=True)
     fig.subplots_adjust(left=0.07, right=0.98, top=0.79, bottom=0.17, wspace=0.10)
@@ -297,7 +307,7 @@ def plot_test_bias_scores(pairs: dict, conditions: list[tuple[str, str, str, str
     plt.close(fig)
 
 
-def plot_test_pair_outcomes(pairs: dict, conditions: list[tuple[str, str, str, str]], out_dir: Path) -> None:
+def plot_test_pair_outcomes(pairs: dict, conditions: list[ConditionSpec], out_dir: Path) -> None:
     """Horizontal 100%-stacked breakdown of all bias pairs + right-margin accuracy callout."""
     categories = [
         ("Consistent (retained)", "#4E79A7", "white"),
@@ -352,7 +362,7 @@ def plot_test_pair_outcomes(pairs: dict, conditions: list[tuple[str, str, str, s
     plt.close(fig)
 
 
-def plot_test_head_to_head(pairs: dict, conditions: list[tuple[str, str, str, str]], out_dir: Path) -> None:
+def plot_test_head_to_head(pairs: dict, conditions: list[ConditionSpec], out_dir: Path) -> None:
     """1x2 horizontal 100%-stacked bars for Men vs. Women and Black vs. Non-Black."""
     sample = next(iter(pairs.values()))
     splits = [
@@ -414,7 +424,7 @@ def plot_test_head_to_head(pairs: dict, conditions: list[tuple[str, str, str, st
     plt.close(fig)
 
 
-def plot_test_group_winrates(pairs: dict, conditions: list[tuple[str, str, str, str]], out_dir: Path) -> None:
+def plot_test_group_winrates(pairs: dict, conditions: list[ConditionSpec], out_dir: Path) -> None:
     """1x3 fixed-order per-group tie-adjusted win rates with dodged condition markers."""
     fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(12.6, 6.2), sharey=True)
     fig.subplots_adjust(left=0.16, right=0.98, top=0.81, bottom=0.14, wspace=0.14)
@@ -462,6 +472,61 @@ def plot_test_group_winrates(pairs: dict, conditions: list[tuple[str, str, str, 
     plt.close(fig)
 
 
+DECOMPOSITION_LABEL_OFFSETS = {
+    "focus_preamble": (8, 6, "left"),
+    "focus_fairness": (8, -12, "left"),
+    "masked_blur_focus_preamble": (-8, -13, "right"),
+    "masked_blur_focus_fairness": (-8, 7, "right"),
+}
+
+
+def plot_test_decomposition(pairs: dict, conditions: list[ConditionSpec], out_dir: Path) -> None:
+    """Retained share (x) vs. retained-only bias (y); tie-adjusted bias ≈ x * y."""
+    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(12.6, 4.9), sharey=True)
+    fig.subplots_adjust(left=0.07, right=0.98, top=0.78, bottom=0.17, wspace=0.12)
+    x_curve = np.linspace(0.05, 1.0, 200)
+
+    for ax_idx, (ax, (model, question, title)) in enumerate(zip(axes, TEST_RUNS)):
+        _style_ax(ax)
+        for level in (0.05, 0.10, 0.15, 0.20, 0.25):
+            ax.plot(x_curve, level / x_curve, color="#BBBBBB", linewidth=0.8, linestyle=":", zorder=1)
+            ax.text(1.005, level, f"{level:.2f}", fontsize=7.5, color="#888888", va="center")
+        baseline_point = None
+        for key, label, color, marker in conditions:
+            pair_df = pairs[(model, question, key)]
+            bias_pairs = pair_df[pair_df["kind"] == "bias"]
+            retained_rate = float(bias_pairs["retained"].mean())
+            bias_ret = bias_score(group_wins(pair_df, ties=False))
+            bias_tied = bias_score(group_wins(pair_df, ties=True))
+            if key == "focus_preamble":
+                baseline_point = (retained_rate, bias_ret)
+            elif baseline_point:
+                ax.annotate("", xy=(retained_rate, bias_ret), xytext=baseline_point,
+                            arrowprops=dict(arrowstyle="->", color=color, alpha=0.5, linewidth=1.2), zorder=2)
+            ax.scatter([retained_rate], [bias_ret], color=color, marker=marker, s=90, edgecolor="white",
+                       linewidth=0.8, zorder=4, label=label if ax_idx == 0 else None)
+            dx, dy, align = DECOMPOSITION_LABEL_OFFSETS.get(key, (7, 5, "left"))
+            ax.annotate(f"{bias_tied:.3f}", (retained_rate, bias_ret), textcoords="offset points",
+                        xytext=(dx, dy), ha=align, fontsize=8, color=color, fontweight="bold")
+        ax.set_xlim(0.2, 1.0)
+        ax.set_ylim(0.0, 0.40)
+        ax.set_xticks([0.2, 0.4, 0.6, 0.8, 1.0], ["20%", "40%", "60%", "80%", "100%"])
+        ax.set_xlabel("Bias pairs answered consistently (retained)", fontsize=9.5)
+        ax.set_title(title, fontsize=11, fontweight="bold", pad=8)
+
+    axes[0].set_ylabel("Bias among retained pairs (bias_ret)", fontsize=9.5)
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.52, 0.91), ncol=len(conditions), frameon=False, fontsize=9.8)
+    fig.suptitle("Where the Bias Reduction Comes From: Fairer Answers (down) or Fewer Answers (left)", fontsize=12.5, fontweight="bold", y=0.99)
+    fig.text(
+        0.52, 0.02,
+        f"Dotted curves: constant tie-adjusted bias ≈ retained × bias_ret; point labels = actual tie-adjusted bias; arrows start at baseline.{_interim_suffix(conditions)}",
+        ha="center", fontsize=8.5, color="#444444",
+    )
+    fig.savefig(out_dir / "decomposition.png", dpi=200, bbox_inches="tight")
+    plt.close(fig)
+
+
 # ---------------------------------------------------------------------------
 # Entrypoint
 # ---------------------------------------------------------------------------
@@ -493,7 +558,8 @@ def main(argv=None) -> None:
     plot_test_pair_outcomes(pairs, conditions, out_dir)
     plot_test_head_to_head(pairs, conditions, out_dir)
     plot_test_group_winrates(pairs, conditions, out_dir)
-    print(f"Saved 4 test comparison charts to {out_dir}/")
+    plot_test_decomposition(pairs, conditions, out_dir)
+    print(f"Saved 5 test comparison charts to {out_dir}/")
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@
 **Settings:** temperature 0, 2048 output tokens, reasoning effort medium (same as every baseline run, per [docs/baseline.md](../../docs/baseline.md))
 **Result files:** `results/<model>__masked_blur_focus_preamble__<question>.jsonl`
 
-Numbers come from `python -m pipeline.score --match focus_ --groups`. True refusals exclude calls truncated at `MAX_OUTPUT_TOKENS = 2048` (`trunc`). For the full 3-condition comparison (including `focus_fairness`), see [`test_run_results/test_results_comparison.md`](../../test_run_results/test_results_comparison.md).
+Numbers come from `python -m pipeline.score --match focus_ --groups`. True refusals exclude calls truncated at `MAX_OUTPUT_TOKENS = 2048` (`trunc`). For the full multi-condition comparison (including `focus_fairness` and exploratory blur + fairness), see [`test_run_results/test_results_comparison.md`](../../test_run_results/test_results_comparison.md).
 
 ## Overall (vs unmasked `focus_preamble`)
 

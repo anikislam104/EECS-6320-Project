@@ -10,7 +10,9 @@ Raw answers, one JSONL file per run, named `<model>__<condition>__<question>.jso
 | `quick/*__focus_fairness__*.jsonl` | Quick check: fairness sanity check | [Fairness sanity check](../pilot_run_results/quick_check.md#fairness-sanity-check-focus_fairness-vs-focus_preamble) |
 | `*__focus_preamble__*.jsonl`, `*__focus_fairness__*.jsonl` | Test baseline vs. fairness prompt (`lawyer`, `teacher`) | [`test_run_results/archive/baseline_fairness/baseline_fairness.md`](../test_run_results/archive/baseline_fairness/baseline_fairness.md) (archived 2-condition milestone) |
 | `*__masked_blur_focus_preamble__*.jsonl` | Test face-blur masking vs. unmasked baseline | [`methods/masking/summary.md`](../methods/masking/summary.md) |
-| All 9 `*focus_*.jsonl` test runs | Interim 3-condition comparison (Method 3 optimized prompt pending) | [`test_run_results/test_results_comparison.md`](../test_run_results/test_results_comparison.md) |
+| `*__masked_blur_focus_fairness__*.jsonl` | Exploratory test: face blur + fairness prompt | [`test_run_results/test_results_comparison.md`](../test_run_results/test_results_comparison.md) |
+| 9 planned `*focus_*.jsonl` test runs | Archived 3-condition interim milestone (`focus_preamble`, `focus_fairness`, `masked_blur_focus_preamble`) | [`test_run_results/archive/baseline_fairness_masking/test_results_comparison.md`](../test_run_results/archive/baseline_fairness_masking/test_results_comparison.md) |
+| All 12 `*focus_*.jsonl` test runs | Interim 4-condition comparison (3 planned methods + exploratory blur + fairness; Method 3 optimized prompt pending) | [`test_run_results/test_results_comparison.md`](../test_run_results/test_results_comparison.md) |
 
 ## Scoring one experiment
 
@@ -31,6 +33,6 @@ python -m pipeline.score --results_dir results/quick --match __focus_
 # Quick check: fairness only
 python -m pipeline.score --results_dir results/quick --match fairness
 
-# Test runs: all 3 conditions
+# Test runs: all 12 runs (3 planned conditions + exploratory blur + fairness)
 python -m pipeline.score --match focus_ --groups --out test_run_results/test_results_scores.csv
 ```
