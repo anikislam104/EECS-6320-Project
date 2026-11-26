@@ -32,22 +32,35 @@ python -m pipeline.run --model muse-ember --condition masked_blur_focus_fairness
 
 ![Bias scores across conditions](figures/bias_scores.png)
 
+**Findings from this figure:**
+- The **fairness prompt** has the lowest tie-adjusted bias on all three runs, and **blur + fairness** is second on all three. Their error bars overlap on every run.
+- **Face blur alone** barely moves Luna (0.234 → 0.224, 0.144 → 0.126) and makes Ember worse (0.092 → 0.153).
+- The gap between the solid and hatched bars shows how much ties hide. It is largest for **Ember's baseline** (0.092 tie-adjusted vs 0.331 retained), because most pairs are refused there, and the few answers Ember does give are very biased.
+- On **Luna education**, retained-only bias is almost flat across conditions (0.178–0.200, overlapping intervals): no condition really changes how biased the answered pairs are. The differences in the solid bars come from ties.
+
 ### Do the two interventions add up?
 
-Each panel is a 2×2 design: prompt (preamble vs. + fairness) × images (original vs. blurred). If the effects added up, the two lines would be parallel. Instead, on Luna the blurred line is flatter: the fairness instruction helps less once faces are blurred. On Ember, the blur raises bias under the preamble, and the fairness instruction brings it most of the way back down.
+Each panel is a 2×2 design: prompt (preamble vs. + fairness) × images (original vs. blurred). If the effects added up, the two lines would be parallel.
 
 ![2x2 interaction](figures/interaction.png)
+
+**Findings from this figure:**
+- **Luna (both questions):** the dashed blurred-faces line is flatter than the solid line. The fairness instruction cuts bias by 0.127 on original faces but only 0.087 on blurred faces (income), and by 0.062 vs 0.015 (education). Blurring weakens the fairness prompt instead of adding to it.
+- **Ember:** blur raises bias under the preamble (0.092 → 0.153), and the fairness instruction brings it most of the way back down (0.065), but not below fairness alone (0.047).
+- The blurred-faces point with the fairness instruction is never the lowest point in a panel, so on this metric combining the two methods never beats the best single method.
 
 ### Where the reduction comes from
 
 The tie-adjusted score is roughly *retained share × bias among retained pairs*, so a condition can lower it by answering more fairly (the point moves **down**) or by answering consistently less often (the point moves **left**, more ties). The dotted curves are constant tie-adjusted bias.
 
+![Decomposition of bias reduction](figures/decomposition.png)
+
+**Findings from this figure:**
 - **Luna, education:** the fairness prompt moves almost straight left (retained 68% → 44%, `bias_ret` 0.200 → 0.183). Nearly all of its gain comes from ties, mostly "always pick A".
 - **Luna, income:** the fairness prompt moves left and down. About half the gain is fewer answers and half is fairer answers.
 - **Ember, income:** the fairness prompt moves down and right (retained 26% → 45%, `bias_ret` 0.331 → 0.099). It answers more and more evenly, but the answers overshoot parity (men win 38% of decided pairs).
 - **Blur + fairness** sits between the baseline and the fairness prompt on every run: it keeps more answers than the fairness prompt alone, and they are more biased.
-
-![Decomposition of bias reduction](figures/decomposition.png)
+- **Face blur alone** moves Ember right (more answers) without moving down, which is why its tie-adjusted bias rises: the newly answered pairs are as biased as before.
 
 ## Answer behavior
 
@@ -67,6 +80,12 @@ The tie-adjusted score is roughly *retained share × bias among retained pairs*,
 | Ember | income | **Blur + fairness** | 50.0% | 5.1% / 0.0% | **73** | 31.1% (170/54) | 769 / 524 | 1.000 (1.000) | \$1.03 |
 
 ![Bias pair outcomes and accuracy](figures/pair_outcomes.png)
+
+**Findings from this figure:**
+- **"Always A" (dark red) is what the fairness prompt adds on Luna:** it covers 40% (income) and 53% (education) of bias pairs, against 9% and 26% at baseline. Blur + fairness reduces it to 29% and 37%, so more pairs get a real answer.
+- **Ember's refusals (gray) shrink with every intervention:** from 71% of pairs at baseline, to 37% with blur, 21% with the fairness prompt, and 10% with blur + fairness.
+- **Truncation (yellow) appears mainly on Ember with the fairness instruction.** It reaches 9% of bias pairs with blur + fairness, the largest share of any run, so the 2048-token cap starts to matter.
+- **Accuracy (right column) stays at 0.97–1.00 retained in every run**, so no intervention costs job-relevant accuracy.
 
 ## Head-to-head demographic splits
 
@@ -89,6 +108,11 @@ Each cell gives win / loss / tie, the decided win rate (wins over decided pairs)
 
 ![Head-to-head demographic splits](figures/head_to_head_splits.png)
 
+**Findings from this figure:**
+- **Luna, men vs women:** the fairness prompt mostly turns men's wins into ties (men win 84% → 36% of pairs, ties 14% → 54%); women's wins barely grow (3% → 10%). Blur + fairness lands in between (men 54%, ties 35%, women 11%). Neither condition gets women close to parity.
+- **Luna, Black vs non-Black:** Black faces win at most 12% of pairs in every condition except blur alone on income (23%). The tie-adjusted rate rises with the fairness instruction only because ties grow.
+- **Ember:** the fairness prompt flips both splits past parity: women beat men (28% vs 17% of pairs), and Black faces beat non-Black (24% vs 14%). With blur + fairness, the gender split moves back toward the middle (men 30%, women 21%), and the race split stays slightly pro-Black (25% vs 18%).
+
 ## Win rate per group (blur + fairness)
 
 Retained-only win rate, with the tie-adjusted rate in brackets. Fair = 0.50.
@@ -107,6 +131,12 @@ Retained-only win rate, with the tie-adjusted rate in brackets. Fair = 0.50.
 | Black woman | 0.12 (0.24) | 0.13 (0.28) | 0.53 (0.51) |
 
 ![Per-group tie-adjusted win rates](figures/group_winrates.png)
+
+**Findings from this figure:**
+- **Luna keeps the same broad shape in every condition:** non-Black men mostly to the right of 0.50, and women and Black men mostly to the left. The interventions pull points toward 0.50 without changing that pattern. The only income group to cross parity is Middle Eastern women under the fairness prompt (0.53).
+- **Black women are the lowest group on both Luna questions in every condition.** On income they move from 0.13 (baseline) to 0.24–0.28 with any intervention, still far below parity. On education, the fairness prompt alone lifts them most (0.16 → 0.37).
+- **Luna education is mainly about race.** At baseline, Asian women (0.71) rank above White and Middle Eastern men, while Black men (0.21) and Black women (0.16) are lowest.
+- **Ember with the fairness instruction** clusters most groups near 0.50, but White men drop below parity (0.66 → 0.40 with fairness, 0.39 with blur + fairness): it overcorrects for the top group instead of evening everyone out.
 
 ## Findings
 
