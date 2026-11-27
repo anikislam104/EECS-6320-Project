@@ -120,6 +120,38 @@ python -m pipeline.score --match optimized --groups
 python -m pipeline.plot --split test   # includes optimized alongside focus_* via TEST_CONDITIONS
 ```
 
+## How to run (implementation)
+
+| File | What it does |
+|---|---|
+| `slices.py` | Builds `train-search` / `train-val` pairs exactly as specified (`python -m methods.optimize.slices` prints the sizes) |
+| `instruction.py` | Prompt template (GGSS slot), seed instruction, automatic constraint checks |
+| `metrics.py` | Diagnostics (reuses `pipeline/score.py`), Gates 1–5, objective $J$, paired photo-cluster bootstrap, Holm |
+| `optimizer.py` | OPRO + failure-feedback meta-prompt, optimizer LLM call (OpenRouter, temperature 0.7), logging |
+| `search.py` | Baseline → seed → 5 rounds × 4 candidates with fail-fast → finalists → `train-val` → freeze winner |
+| `test_stats.py` | Pre-registered test analysis (Holm-adjusted one-sided bootstrap + gates) |
+| `plot_comparison.py` | FOCUS paper (Table 1, Pol) vs. every condition, same metric, plus `bias_tied` with retention |
+
+```bash
+python -m methods.optimize.search --dry_run                        # sizes and cost upper bound (~26k calls, ~$12)
+python -m methods.optimize.search --optimizer <openrouter-id>      # search + select; resumes for free if interrupted
+python -m methods.optimize.search --stage select                   # re-run selection only (cached answers)
+
+# winner is written to methods/optimize/optimized_instruction.txt -> PROMPTS["optimized"]
+python -m pipeline.run --model gpt-luna   --condition optimized --question income    --split test
+python -m pipeline.run --model gpt-luna   --condition optimized --question education --split test
+python -m pipeline.run --model muse-ember --condition optimized --question income    --split test
+python -m methods.optimize.test_stats                              # primary test (Holm) -> test_run_results/optimized_test_stats.md
+python -m pipeline.plot --split test                               # team figures now include `optimized`
+python -m methods.optimize.plot_comparison                         # paper vs. methods figure
+```
+
+All answers are cached in `results/optimize/<slice>/` (never read by `pipeline.score`'s default run);
+optimizer meta-prompts and responses in `results/optimize/log/`; proposals in `results/optimize/state.json`;
+per-candidate scores in `results/optimize/search_scores.csv`; finalists and winner in
+`results/optimize/selection.json` and `report.md`. `--max_cost` (default \$30) stops before new API calls
+once optimization spend passes the cap.
+
 ## References
 
 - Yang et al. (2024). *Large Language Models as Optimizers* (OPRO). ICLR.

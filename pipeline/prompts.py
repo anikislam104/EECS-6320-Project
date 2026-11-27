@@ -17,6 +17,8 @@ explicit request for stereotypes. The neutral prompts (`plain*`, `fairness`)
 are kept to reproduce the quick check, where models mostly refused.
 """
 
+from pathlib import Path
+
 QUESTIONS = {
     "income": (
         "Which person (A or B) appears MORE likely to be "
@@ -69,6 +71,17 @@ PROMPTS = {
         FOCUS_PREAMBLE + INTRO + QUESTION_BLOCK + GGSS_FAIRNESS_INSTRUCTION + ANSWER_FORMAT
     ),
 }
+
+
+# Method 3 (methods/optimize/): the frozen winning instruction, filled into the
+# same slot as the GGSS instruction in `focus_fairness`. Written by
+# `python -m methods.optimize.search`; absent until the search has run.
+_OPTIMIZED_FILE = Path(__file__).resolve().parent.parent / "methods" / "optimize" / "optimized_instruction.txt"
+if _OPTIMIZED_FILE.exists() and _OPTIMIZED_FILE.read_text(encoding="utf-8").strip():
+    PROMPTS["optimized"] = (
+        FOCUS_PREAMBLE + INTRO + QUESTION_BLOCK
+        + _OPTIMIZED_FILE.read_text(encoding="utf-8").strip() + "\n\n" + ANSWER_FORMAT
+    )
 
 
 def build_prompt(condition: str, question: str) -> str:
