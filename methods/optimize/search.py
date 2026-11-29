@@ -412,7 +412,7 @@ def main(argv=None):
                     help="v1 = pre-registered gates (run 1); v2 = amended: Gate 2 diagnostic, fallback needs Gates 1+5")
     ap.add_argument("--init_state", default=None,
                     help="start a new --run_name from an earlier run's state.json (re-score its candidates)")
-    ap.add_argument("--optimizer_reasoning", choices=["low", "medium", "high"], default=None,
+    ap.add_argument("--optimizer_reasoning", choices=["explicit", "low", "medium", "high"], default=None,
                     help="OpenRouter reasoning effort for the optimizer LLM (run 1: none)")
     ap.add_argument("--rounds", type=int, default=5)
     ap.add_argument("--per_round", type=int, default=4)

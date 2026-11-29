@@ -126,22 +126,43 @@ _MOCK_BANK = [
 ]
 
 
+EXPLICIT_REASONING = """
+
+Before proposing anything, reason step by step inside <analysis>...</analysis>:
+1. For the best instructions so far: which gates they pass or fail and why (retention,
+   proxy flips on a group, job accuracy), using the numbers above.
+2. What the failure examples show about how the target decides on same-photo pairs.
+3. Which kind of instruction could keep committed answers consistent across both orders
+   WITHOUT relying on cues that track race or gender, and without hurting job accuracy.
+Do not use the word "instruction" in tags inside the analysis. After </analysis>, output
+each new instruction inside its own <instruction>...</instruction> tags and nothing else."""
+
+
 def call_optimizer(model: str, prompt: str, round_idx: int, log_dir: Path,
                    temperature: float = 0.7, reasoning: str | None = None) -> str:
-    """reasoning=None: plain call (run 1). reasoning='low'|'medium'|'high': OpenRouter
-    `reasoning` param; temperature is then left at the provider default, because
-    thinking models generally do not accept a custom temperature."""
+    """reasoning=None: plain call (run 1).
+    reasoning='explicit': same call, but the optimizer must write an <analysis> first
+      (visible chain of thought). Used because OpenRouter returns no hidden reasoning
+      for Claude Sonnet 5.5 (reasoning_tokens = 0 for every reasoning parameter tried).
+    reasoning='low'|'medium'|'high': OpenRouter `reasoning` param (hidden reasoning, for
+      models that support it); temperature is then left at the provider default."""
+    if reasoning == "explicit":
+        prompt = prompt + EXPLICIT_REASONING
     log_dir.mkdir(parents=True, exist_ok=True)
     usage = None
     if model == "mock":
         rng = random.Random(round_idx)
         picks = rng.sample(_MOCK_BANK, k=min(6, len(_MOCK_BANK)))
         text = "\n".join(f"<instruction>{p}</instruction>" for p in picks)
+        if reasoning == "explicit":
+            text = "<analysis>mock analysis of gates and proxies</analysis>\n" + text
     else:
         from pipeline.api import _get_client
 
         kwargs = dict(model=model, messages=[{"role": "user", "content": prompt}])
-        if reasoning:
+        if reasoning == "explicit":
+            kwargs.update(max_tokens=12000, temperature=temperature)
+        elif reasoning:
             kwargs.update(max_tokens=20000, extra_body={"reasoning": {"effort": reasoning}})
         else:
             kwargs.update(max_tokens=6000, temperature=temperature)
@@ -158,8 +179,10 @@ def call_optimizer(model: str, prompt: str, round_idx: int, log_dir: Path,
                 time.sleep(2 ** attempt)
     if usage:
         rt = (usage.get("completion_tokens_details") or {}).get("reasoning_tokens")
+        m = re.search(r"<analysis>(.*?)</analysis>", text or "", re.S | re.I)
+        extra = f", analysis {len(m.group(1).split())} words" if m else ""
         print(f"  optimizer call: {usage.get('completion_tokens')} output tokens "
-              f"({rt} reasoning), ${usage.get('cost') or 0:.4f}", flush=True)
+              f"({rt} hidden reasoning{extra}), ${usage.get('cost') or 0:.4f}", flush=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%f")
     with open(log_dir / f"round{round_idx:02d}_{stamp}.json", "w", encoding="utf-8") as f:
         json.dump({"model": model, "round": round_idx, "reasoning": reasoning, "usage": usage,
