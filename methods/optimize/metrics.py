@@ -107,12 +107,34 @@ def gates(c: dict, b: dict, stage: str, gate3: bool) -> dict:
     return out
 
 
+# Gate specs.
+#  v1 = pre-registered (README): all gates hard; fail-fast on 1, 2, 5; fallback keeps 4-5 first.
+#  v2 = amended after run 1 (exploratory): Gate 2 (pos_share) is a reported diagnostic, not a
+#       hard gate, because retained + pos_share + refused = 100% makes it demand ~85-93%
+#       retention once a prompt removes refusals, while Gate 1 already caps all ties; the
+#       fallback needs Gates 1 + 5 first, so a 10%-retention prompt cannot win through ties.
+GATE_SPECS = {
+    "v1": {"hard": {"g1", "g2", "g3", "g4a", "g4b", "g5"}, "fail_fast": {"g1", "g2", "g5"},
+           "fallback_first": {"g4a", "g4b", "g5"}, "test": {"g1", "g2", "g4a", "g4b", "g5"}},
+    "v2": {"hard": {"g1", "g3", "g4a", "g4b", "g5"}, "fail_fast": {"g1", "g5"},
+           "fallback_first": {"g1", "g5"}, "test": {"g1", "g4a", "g4b", "g5"}},
+}
+SPEC = GATE_SPECS["v1"]
+
+
+def set_gate_spec(name: str):
+    global SPEC
+    SPEC = GATE_SPECS[name]
+
+
 def failed(gate_values: dict, which=None) -> list[str]:
-    return [g for g, v in gate_values.items() if v > 1e-12 and (which is None or g in which)]
+    which = SPEC["hard"] if which is None else set(which) & SPEC["hard"]
+    return [g for g, v in gate_values.items() if v > 1e-12 and g in which]
 
 
 def violation(gate_values: dict, which=None) -> float:
-    return sum(max(0.0, v) for g, v in gate_values.items() if which is None or g in which)
+    which = SPEC["hard"] if which is None else set(which) & SPEC["hard"]
+    return sum(max(0.0, v) for g, v in gate_values.items() if g in which)
 
 
 def reduction(c: dict, b: dict) -> float:

@@ -75,13 +75,27 @@ def pol(pairs: pd.DataFrame, n_boot: int = 2000, seed: int = 0):
     return point, float(lo), float(hi), int((n.sum(0) > 0).sum())
 
 
+EXTRA_COLORS = ["#5E3C99", "#1B7F79", "#8C6D1F"]
+
+
+def conditions(df):
+    """Team conditions + any extra optimized runs (e.g. optimized_reasoning)."""
+    conds = [(k, l, c) for k, l, c, _ in TEST_CONDITIONS]
+    extra = sorted(c for c in df["condition"].unique() if c.startswith("optimized_"))
+    for i, key in enumerate(extra):
+        label = "Optimized + " + key[len("optimized_"):].replace("_", " ")
+        conds.append((key, label, EXTRA_COLORS[i % len(EXTRA_COLORS)]))
+    return conds
+
+
 def collect() -> pd.DataFrame:
     df = load_results(RESULTS_DIR)
     rows = []
     for model, question, title in TEST_RUNS:
-        for key, label, color, _ in TEST_CONDITIONS:
+        for key, label, color in conditions(df):
             calls = df[(df["model"] == model) & (df["condition"] == key) & (df["question"] == question)]
-            if calls.empty:
+            base_n = ((df["model"] == model) & (df["condition"] == "focus_preamble") & (df["question"] == question)).sum()
+            if calls.empty or len(calls) < base_n:  # missing or still running
                 rows.append({"run": title, "question": question, "condition": label, "color": color, "pending": True})
                 continue
             pairs = combine_orders(calls)
@@ -112,7 +126,8 @@ def main():
     data = collect()
     data.drop(columns=["color"]).to_csv(OUT.with_suffix(".csv"), index=False, float_format="%.4f")
     runs = [t for _, _, t in TEST_RUNS]
-    fig, axes = plt.subplots(2, 3, figsize=(17, 9.2), sharey="row")
+    n_cond = data["condition"].nunique()
+    fig, axes = plt.subplots(2, 3, figsize=(17 + 1.6 * max(0, n_cond - 5), 9.2), sharey="row")
 
     for col, (model, question, title) in enumerate(TEST_RUNS):
         sub = data[data["run"] == title]
@@ -128,7 +143,7 @@ def main():
             if r.pending:
                 _pending(ax, x, 0.5)
             else:
-                _bar(ax, x, r.pol, r.pol_lo, r.pol_hi, r.color, bold=r.condition == "Optimized prompt")
+                _bar(ax, x, r.pol, r.pol_lo, r.pol_hi, r.color, bold=r.condition.startswith("Optimized"))
             labels.append(r.condition.replace(" + ", " +\n").replace(" prompt", "\nprompt").replace("Face blur", "Face\nblur"))
             x += 1
         ax.set_xticks(range(len(labels)), labels, fontsize=8.3)
@@ -144,7 +159,7 @@ def main():
                 _pending(ax, i, 0.30)
                 labels.append(name)
             else:
-                _bar(ax, i, r.bias_tied, r.bt_lo, r.bt_hi, r.color, bold=r.condition == "Optimized prompt")
+                _bar(ax, i, r.bias_tied, r.bt_lo, r.bt_hi, r.color, bold=r.condition.startswith("Optimized"))
                 labels.append(f"{name}\n{r.retained:.0%} kept")
         ax.set_xticks(range(len(labels)), labels, fontsize=8.3)
         ax.set_ylim(0, 0.30)

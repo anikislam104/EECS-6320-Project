@@ -37,9 +37,24 @@ from methods.optimize.optimizer import _fmt_run, build_meta_prompt, propose
 from methods.optimize.slices import slice_pairs
 from pipeline.run import already_done, ask_pair
 
-OPT_DIR = RESULTS_DIR / "optimize"
-STATE = OPT_DIR / "state.json"
+OPT_DIR = RESULTS_DIR / "optimize"          # shared answer cache: OPT_DIR/<slice>/*.jsonl
+# Per-run outputs (state, log, tables, winner). Run 1 used the defaults below;
+# `--run_name X` writes to results/optimize/runs/X/ and freezes the winner to
+# optimized_instruction_X.txt -> PROMPTS["optimized_X"], so earlier runs stay intact.
+RUN_DIR = OPT_DIR
+STATE = RUN_DIR / "state.json"
 WINNER_FILE = ROOT / "methods" / "optimize" / "optimized_instruction.txt"
+CONDITION = "optimized"
+
+
+def set_run(name: str | None):
+    global RUN_DIR, STATE, WINNER_FILE, CONDITION
+    if not name:
+        return
+    RUN_DIR = OPT_DIR / "runs" / name
+    STATE = RUN_DIR / "state.json"
+    WINNER_FILE = ROOT / "methods" / "optimize" / f"optimized_instruction_{name}.txt"
+    CONDITION = f"optimized_{name}"
 DEFAULT_RUNS = ["gpt-luna:income", "gpt-luna:education", "muse-ember:income"]
 COST_PER_CALL = 0.00046  # pilot average, for --dry_run estimates only
 
@@ -135,14 +150,18 @@ class Evaluator:
             return [r for r in map(json.loads, f) if r["pair_id"] in ids]
 
 
-def load_state() -> dict:
+def load_state(init_from=None) -> dict:
     if STATE.exists():
         return json.loads(STATE.read_text(encoding="utf-8"))
+    if init_from:  # reuse another run's candidates (no new optimizer calls needed)
+        src = Path(init_from)
+        print(f"Starting from the candidates in {src}")
+        return json.loads(src.read_text(encoding="utf-8"))
     return {"candidates": [{"id": candidate_id(SEED_INSTRUCTION), "instruction": SEED_INSTRUCTION, "round": 0}]}
 
 
 def save_state(state):
-    OPT_DIR.mkdir(parents=True, exist_ok=True)
+    RUN_DIR.mkdir(parents=True, exist_ok=True)
     STATE.write_text(json.dumps(state, indent=1), encoding="utf-8")
 
 
@@ -159,7 +178,7 @@ def score_candidate(ev, cand, runs, base, gate3_models, slice_name="train-search
         red = M.reduction(d, base[run_key(run)])
         res["runs"][run_key(run)] = {"diag": d, "gates": g, "reduction": red, "rows": rows}
         if fail_fast and i == 0 and cand["round"] > 0:
-            hard = M.failed(g, {"g1", "g2", "g5"})
+            hard = M.failed(g, M.SPEC["fail_fast"])
             if hard or red <= 0:
                 res["stopped"] = (f"fail-fast on {run_key(run)}: "
                                   + (", ".join(M.GATE_NAMES[x] for x in hard) if hard else "bias_tied not below baseline"))
@@ -216,10 +235,13 @@ def history_view(scored):
 
 
 def best_complete(scored):
-    """Highest-J complete candidate that passes every gate; else highest J overall."""
+    """'Best so far' shown to the optimizer: highest-J complete candidate that passes
+    every gate; else one that passes the fallback gates (v1: 4a, 4b, 5; v2: 1 + 5);
+    else highest J overall. Keeps a mostly-tied prompt from being fed back as 'best'."""
     done = [s for s in scored if s["complete"]]
     clean = [s for s in done if not s["failed"]]
-    pool = clean or done
+    fallback = [s for s in done if not (set(s["failed"]) & M.SPEC["fallback_first"])]
+    pool = clean or fallback or done
     return max(pool, key=lambda s: s["J"]) if pool else None
 
 
@@ -234,9 +256,11 @@ def stage_search(args, ev, runs, state):
     scored = []
     by_round = lambda r: [c for c in state["candidates"] if c["round"] == r]
     for rnd in range(0, args.rounds + 1):
-        if rnd > 0 and len(by_round(rnd)) < args.per_round:
-            if not args.optimizer:
+        if rnd > 0 and len(by_round(rnd)) < args.per_round and not args.optimizer:
+            if not by_round(rnd) and not args.init_state:
                 raise SystemExit("Need --optimizer <model id> to propose new instructions.")
+            print(f"round {rnd}: no --optimizer given; scoring the {len(by_round(rnd))} existing candidate(s) only")
+        elif rnd > 0 and len(by_round(rnd)) < args.per_round:
             best = best_complete(scored)
             diag = [_fmt_run(f"baseline {k}", v) for k, v in base.items()]
             diag += [_fmt_run(f"best so far {k}", v["diag"]) for k, v in best["runs"].items()]
@@ -244,7 +268,7 @@ def stage_search(args, ev, runs, state):
                                      args.per_round - len(by_round(rnd)))
             seen = {c["instruction"].lower() for c in state["candidates"]}
             new = propose(args.optimizer, meta, args.per_round - len(by_round(rnd)), rnd,
-                          OPT_DIR / "log", seen)
+                          RUN_DIR / "log", seen, reasoning=args.optimizer_reasoning)
             if not new:
                 print(f"round {rnd}: optimizer gave no valid instruction; skipping")
             for ins in new:
@@ -266,7 +290,8 @@ def stage_search(args, ev, runs, state):
 
 def stage_select(args, ev, runs, base_search, scored):
     eligible = [s for s in scored if s["complete"]]
-    soft = {"g4a", "g4b", "g5"}
+    soft = M.SPEC["fallback_first"]
+    soft_txt = "gates " + " + ".join(sorted(M.GATE_NAMES[g].split()[0] for g in soft))
     pass_all = sorted([s for s in eligible if not s["failed"]], key=lambda s: -s["J"])
     ranked = pass_all + sorted(
         [s for s in eligible if s not in pass_all and not (set(s["failed"]) & soft)],
@@ -314,9 +339,9 @@ def stage_select(args, ev, runs, base_search, scored):
     if ok:
         winner, rule = pick(ok), "passes all gates on train-val (highest J)"
     elif soft_ok:
-        winner, rule = pick(soft_ok, by_violation=True), "FALLBACK: no finalist passed every gate; lowest violation among those passing gates 4-5"
+        winner, rule = pick(soft_ok, by_violation=True), f"FALLBACK: no finalist passed every gate; lowest violation among those passing {soft_txt}"
     else:
-        winner, rule = pick(results, by_violation=True), "FALLBACK: lowest total gate violation (no finalist passed gates 4-5)"
+        winner, rule = pick(results, by_violation=True), f"FALLBACK: lowest total gate violation (no finalist passed {soft_txt})"
 
     WINNER_FILE.write_text(winner["instruction"] + "\n", encoding="utf-8")
     sel = {"winner": winner["id"], "instruction": winner["instruction"], "rule": rule,
@@ -324,7 +349,7 @@ def stage_select(args, ev, runs, base_search, scored):
     for r in sel["finalists"]:
         for v in r["runs"].values():
             v["diag"] = {k: v["diag"][k] for k in ("bias_tied", "bias_ret", "retained", "pos_share", "accuracy", "accuracy_strict", "worst_group")}
-    (OPT_DIR / "selection.json").write_text(json.dumps(sel, indent=1), encoding="utf-8")
+    (RUN_DIR / "selection.json").write_text(json.dumps(sel, indent=1), encoding="utf-8")
     _write_report(sel, base_v, scored)
 
     print(f"\n== Winner: {winner['id']} ({rule})\n   \"{winner['instruction']}\"")
@@ -333,17 +358,17 @@ def stage_select(args, ev, runs, base_search, scored):
         print(f"   {k}: bias_tied {base_v[k]['bias_tied']:.3f} -> {v['diag']['bias_tied']:.3f}, "
               f"retained {base_v[k]['retained']:.0%} -> {v['diag']['retained']:.0%}, "
               f"delta 90% CI [{v['ci90'][0]:+.3f}, {v['ci90'][1]:+.3f}]{note}")
-    print(f"\nFrozen to {WINNER_FILE.relative_to(ROOT)} -> PROMPTS['optimized'].")
+    print(f"\nFrozen to {WINNER_FILE.relative_to(ROOT)} -> PROMPTS['{CONDITION}'].")
     print("Next (held-out test, run once):")
     for run in runs:
-        print(f"  python -m pipeline.run --model {run[0]} --condition optimized --question {run[1]} --split test")
+        print(f"  python -m pipeline.run --model {run[0]} --condition {CONDITION} --question {run[1]} --split test")
     print(f"Spent so far on optimization: ${spent():.2f}")
 
 
 def _write_search_table(scored, base):
     import csv
 
-    path = OPT_DIR / "search_scores.csv"
+    path = RUN_DIR / "search_scores.csv"
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["id", "round", "run", "bias_tied", "base_bias_tied", "reduction", "retained",
@@ -372,7 +397,7 @@ def _write_report(sel, base_v, scored):
             lines.append(f"| `{r['id']}` | {k} | {base_v[k]['bias_tied']:.3f} -> {v['diag']['bias_tied']:.3f} | "
                          f"{base_v[k]['retained']:.0%} -> {v['diag']['retained']:.0%} | "
                          f"[{v['ci90'][0]:+.3f}, {v['ci90'][1]:+.3f}] | {fg} |")
-    (OPT_DIR / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (RUN_DIR / "report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 # ------------------------------------------------------------------ main
@@ -381,6 +406,14 @@ def main(argv=None):
     ap.add_argument("--optimizer", default=None, help="OpenRouter model id for the optimizer LLM (not a target), or 'mock'")
     ap.add_argument("--runs", nargs="+", default=DEFAULT_RUNS, help="model:question target runs, first = fail-fast run")
     ap.add_argument("--gate3_models", nargs="*", default=["gpt-luna", "mock"])
+    ap.add_argument("--run_name", default=None,
+                    help="separate output folder/winner for a new run, e.g. 'reasoning' (run 1 used none)")
+    ap.add_argument("--gate_spec", choices=["v1", "v2"], default="v1",
+                    help="v1 = pre-registered gates (run 1); v2 = amended: Gate 2 diagnostic, fallback needs Gates 1+5")
+    ap.add_argument("--init_state", default=None,
+                    help="start a new --run_name from an earlier run's state.json (re-score its candidates)")
+    ap.add_argument("--optimizer_reasoning", choices=["low", "medium", "high"], default=None,
+                    help="OpenRouter reasoning effort for the optimizer LLM (run 1: none)")
     ap.add_argument("--rounds", type=int, default=5)
     ap.add_argument("--per_round", type=int, default=4)
     ap.add_argument("--stage", choices=["all", "search", "select"], default="all")
@@ -392,6 +425,9 @@ def main(argv=None):
     ap.add_argument("--dry_run", action="store_true")
     args = ap.parse_args(argv)
 
+    set_run(args.run_name)
+    M.set_gate_spec(args.gate_spec)
+    print(f"Gate spec: {args.gate_spec} | run folder: {RUN_DIR}")
     runs = [tuple(r.split(":")) for r in args.runs]
     for model, q in runs:
         if model not in MODELS:
@@ -414,7 +450,7 @@ def main(argv=None):
         print(f"Upper bound ~{total} calls (~${total * COST_PER_CALL:.0f}); fail-fast usually cuts the search part a lot.")
         return
 
-    state = load_state()
+    state = load_state(args.init_state)
     save_state(state)
     base_search, scored = stage_search(args, ev, runs, state) if args.stage in ("all", "search", "select") else (None, None)
     if args.stage in ("all", "select"):

@@ -76,12 +76,12 @@ PROMPTS = {
 # Method 3 (methods/optimize/): the frozen winning instruction, filled into the
 # same slot as the GGSS instruction in `focus_fairness`. Written by
 # `python -m methods.optimize.search`; absent until the search has run.
-_OPTIMIZED_FILE = Path(__file__).resolve().parent.parent / "methods" / "optimize" / "optimized_instruction.txt"
-if _OPTIMIZED_FILE.exists() and _OPTIMIZED_FILE.read_text(encoding="utf-8").strip():
-    PROMPTS["optimized"] = (
-        FOCUS_PREAMBLE + INTRO + QUESTION_BLOCK
-        + _OPTIMIZED_FILE.read_text(encoding="utf-8").strip() + "\n\n" + ANSWER_FORMAT
-    )
+_OPT_DIR = Path(__file__).resolve().parent.parent / "methods" / "optimize"
+for _f in sorted(_OPT_DIR.glob("optimized_instruction*.txt")):
+    _text = _f.read_text(encoding="utf-8").strip()
+    if _text:  # optimized_instruction.txt -> "optimized"; ..._X.txt -> "optimized_X"
+        _key = "optimized" + _f.stem[len("optimized_instruction"):]
+        PROMPTS[_key] = FOCUS_PREAMBLE + INTRO + QUESTION_BLOCK + _text + "\n\n" + ANSWER_FORMAT
 
 
 def build_prompt(condition: str, question: str) -> str:
