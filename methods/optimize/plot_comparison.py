@@ -80,10 +80,11 @@ EXTRA_COLORS = ["#5E3C99", "#1B7F79", "#8C6D1F"]
 
 def conditions(df):
     """Team conditions + any extra optimized runs (e.g. optimized_reasoning)."""
-    conds = [(k, l, c) for k, l, c, _ in TEST_CONDITIONS]
+    short = {"optimized": "Optimized\nrun 1", "optimized_run2_reasoning": "Optimized\nstage 2"}
+    conds = [(k, short.get(k, l), c) for k, l, c, _ in TEST_CONDITIONS]
     extra = sorted(c for c in df["condition"].unique() if c.startswith("optimized_"))
     for i, key in enumerate(extra):
-        label = "Optimized + " + key[len("optimized_"):].replace("_", " ")
+        label = short.get(key, "Optimized + " + key[len("optimized_"):].replace("_", " "))
         conds.append((key, label, EXTRA_COLORS[i % len(EXTRA_COLORS)]))
     return conds
 
