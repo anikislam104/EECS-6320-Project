@@ -26,6 +26,7 @@ methods/masking/models/
 # Results are committed; mock-model test runs and score CSVs are not
 results/mock__*
 results/quick/mock__*
+results/optimize/*/mock__*
 summary.csv
 
 # Notebooks / OS

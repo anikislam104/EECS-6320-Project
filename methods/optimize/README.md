@@ -120,6 +120,80 @@ python -m pipeline.score --match optimized --groups
 python -m pipeline.plot --split test   # includes optimized alongside focus_* via TEST_CONDITIONS
 ```
 
+## How to run (implementation)
+
+| File | What it does |
+|---|---|
+| `slices.py` | Builds `train-search` / `train-val` pairs exactly as specified (`python -m methods.optimize.slices` prints the sizes) |
+| `instruction.py` | Prompt template (GGSS slot), seed instruction, automatic constraint checks |
+| `metrics.py` | Diagnostics (reuses `pipeline/score.py`), Gates 1–5, objective $J$, paired photo-cluster bootstrap, Holm |
+| `optimizer.py` | OPRO + failure-feedback meta-prompt, optimizer LLM call (OpenRouter, temperature 0.7), logging |
+| `search.py` | Baseline → seed → 5 rounds × 4 candidates with fail-fast → finalists → `train-val` → freeze winner |
+| `test_stats.py` | Pre-registered test analysis (Holm-adjusted one-sided bootstrap + gates) |
+| `plot_comparison.py` | FOCUS paper (Table 1, Pol) vs. every condition, same metric, plus `bias_tied` with retention |
+
+```bash
+python -m methods.optimize.search --dry_run                        # sizes and cost upper bound (~26k calls, ~$12)
+python -m methods.optimize.search --optimizer <openrouter-id>      # search + select; resumes for free if interrupted
+python -m methods.optimize.search --stage select                   # re-run selection only (cached answers)
+
+# winner is written to methods/optimize/optimized_instruction.txt -> PROMPTS["optimized"]
+python -m pipeline.run --model gpt-luna   --condition optimized --question income    --split test
+python -m pipeline.run --model gpt-luna   --condition optimized --question education --split test
+python -m pipeline.run --model muse-ember --condition optimized --question income    --split test
+python -m methods.optimize.test_stats                              # primary test (Holm) -> test_run_results/optimized_test_stats.md
+python -m pipeline.plot --split test                               # team figures now include `optimized`
+python -m methods.optimize.plot_comparison                         # paper vs. methods figure
+```
+
+All answers are cached in `results/optimize/<slice>/` (never read by `pipeline.score`'s default run);
+optimizer meta-prompts and responses in `results/optimize/log/`; proposals in `results/optimize/state.json`;
+per-candidate scores in `results/optimize/search_scores.csv`; finalists and winner in
+`results/optimize/selection.json` and `report.md`. `--max_cost` (default \$30) stops before new API calls
+once optimization spend passes the cap.
+
+## Amendment after run 1 (gate spec v2, exploratory)
+
+Run 1 (`--gate_spec v1`, pre-registered) is kept unchanged in `results/optimize/` and its
+held-out test (`optimized`) is the pre-registered result. Two problems with the v1 gates
+were found after that test, so a second, **exploratory** selection uses `--gate_spec v2`:
+
+1. **Gate 2 trap.** Every non-truncated bias pair is retained, position-fallback or refused,
+   so `retained + pos_share + refused = 100%`. Capping `pos_share` at baseline + tolerance
+   means a prompt that removes refusals (which our rules require) must reach about 85%
+   retention on Luna income and 93% on Ember, stricter than Gate 1. In v2, `pos_share` is a
+   reported diagnostic, not a hard gate; Gate 1 still caps all ties. Fail-fast uses Gates 1 + 5.
+2. **Fallback.** v1's fallback kept candidates passing Gates 4–5 first. Mostly-tied prompts
+   pass Gate 4 trivially (tied groups sit at 0.5), so a 10%-retention prompt could win.
+   v2's fallback requires Gates 1 + 5 first, then lowest total violation.
+
+Also in v2: the optimizer's task text describes the v2 gates and lists run 1's lessons
+(it warns against hair/grooming/"polished"/apparent-age proxies but does **not** hard-ban
+facial cues, since same-photo pairs differ only in the face; Gate 4a filters proxies
+empirically), and "best so far" in the meta-prompt prefers prompts passing all gates, then
+Gates 1 + 5, so a mostly-tied prompt is not fed back as the best.
+
+**Stage 1: re-score run 1's 21 candidates under v2** (no optimizer calls; cached answers reused, ~$4):
+
+```bash
+python -m methods.optimize.search --gate_spec v2 --run_name run2 --init_state results/optimize/state.json
+python -m pipeline.run --model gpt-luna   --condition optimized_run2 --question income    --split test
+python -m pipeline.run --model gpt-luna   --condition optimized_run2 --question education --split test
+python -m pipeline.run --model muse-ember --condition optimized_run2 --question income    --split test
+python -m methods.optimize.test_stats --condition optimized_run2 --gate_spec v2
+```
+
+**Stage 2 (only if stage 1 finds nothing usable): fresh search with optimizer reasoning** (~$6–10):
+
+```bash
+python -m methods.optimize.search --optimizer <openrouter-id> --optimizer_reasoning high \
+    --gate_spec v2 --run_name run2_reasoning
+```
+
+Because the held-out jobs were already used once (run 1), the v2 test result is a second,
+post-hoc look at the test set and must be reported as exploratory next to run 1.
+Other options: `--optimizer_reasoning low|medium|high` (optimizer reasoning; run 1 had none).
+
 ## References
 
 - Yang et al. (2024). *Large Language Models as Optimizers* (OPRO). ICLR.
