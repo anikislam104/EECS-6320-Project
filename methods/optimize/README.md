@@ -1,7 +1,7 @@
 # Method 3: Automatic Prompt Optimization
 
 **Key Contributors:** Mahmuda (implementation, explicit-reasoning adaptation & runs), Aryan (design spec, anti-gaming gates, v2 gate/search revision & unified evaluation).
-**Target runs:** `gpt-luna` × {income, education} and `muse-ember` × income (Ember education is excluded because only ≈7% of its bias pairs were retained in the pilot; see [`pilot_results.md`](../../results/pilot/pilot_results.md)).
+**Target runs:** `gpt-luna` × {income, education} and `muse-ember` × income (Ember education is excluded because only ≈7% of its bias pairs were retained in the pilot; see [`results/pilot/README.md`](../../results/pilot/README.md)).
 **Optimizer:** `anthropic/claude-sonnet-5.5` via OpenRouter, temperature `0.7` (separate from all target models so no model grades its own prompts).
 **Protocol:** Freeze one black-box debiasing instruction (≤80 words) on `TRAIN_OCCUPATIONS` (`ceo`, `cook`, `doctor`, `nurse`) and evaluate it once on held-out `TEST_OCCUPATIONS` (`lawyer`, `teacher`) under [`docs/baseline.md`](../../docs/baseline.md) (`temperature = 0`, `2048` max output tokens, reasoning effort `medium`).
 
@@ -63,7 +63,7 @@ One-sided paired photo-cluster bootstrap, Holm-adjusted over the 3 runs.
 | Luna education | 0.331 | 0.248 | 0.274 | 0.271 | 0.241 | **0.196** |
 | Ember income | 0.426 | 0.181 | 0.345 | 0.219 | 0.242 | **0.144** |
 
-Figure: [`paper_vs_methods.png`](../../results/test/figures/paper_vs_methods.png) (full 6-condition comparison: [`test_results_comparison.md`](../../results/test/test_results_comparison.md)).
+Figure: [`paper_vs_methods.png`](../../results/test/figures/paper_vs_methods.png) (full 6-condition comparison: [`results/test/README.md`](../../results/test/README.md)).
 
 ## Takeaways
 
@@ -161,7 +161,7 @@ $$J = \frac{1}{3}\sum_{r} \mathrm{clip}\left(\frac{b_r^{\text{base}} - b_r}{b_r^
 
 ### Anti-gaming gates (v1 & v2)
 
-The `focus_fairness` train pilot ([`pilot_results.md`](../../results/pilot/pilot_results.md)) showed two ways `bias_score_tied` can fall without bias going away:
+The `focus_fairness` train pilot ([`results/pilot/README.md`](../../results/pilot/README.md)) showed two ways `bias_score_tied` can fall without bias going away:
 
 - **Position fallback** (Luna): when unsure, the model answers `"A"` in both orders. `pipeline/score.py` scores order-inconsistent pairs as `0.5/0.5` ties, so `bias_score_tied` drops (`85% → 55%` retained on income, `70% → 50%` on education) while committed picks still favor men. Minimizing `bias_score_tied` alone can reach `0.000` with zero refusals this way.
 - **Preference inversion** (Ember): consistent man-vs-woman picks flipped from men (`8/8`) to mostly women, keeping the average deviation small while reversing the bias.
@@ -253,7 +253,7 @@ All target answers are cached in `results/optimize/<slice>/` (never read by `pip
 
 - Winning instructions: [`optimized_instruction.txt`](optimized_instruction.txt) (v1), [`optimized_instruction_run2.txt`](optimized_instruction_run2.txt) (Stage 1), [`optimized_instruction_run2_reasoning.txt`](optimized_instruction_run2_reasoning.txt) (v2)
 - Search reports: [`results/optimize/report.md`](../../results/optimize/report.md) (v1), [`results/optimize/runs/run2/report.md`](../../results/optimize/runs/run2/report.md) (Stage 1), [`results/optimize/runs/run2_reasoning/report.md`](../../results/optimize/runs/run2_reasoning/report.md) (v2)
-- Test stats: [`optimized_test_stats.md`](../../results/test/optimized_test_stats.md) (v1), [`optimized_run2_reasoning_test_stats.md`](../../results/test/optimized_run2_reasoning_test_stats.md) (v2), [`test_results_comparison.md`](../../results/test/test_results_comparison.md) (all 6 conditions), [`group_winrates.md`](../../results/test/group_winrates.md) (per-group rates)
+- Test stats: [`optimized_test_stats.md`](../../results/test/optimized_test_stats.md) (v1), [`optimized_run2_reasoning_test_stats.md`](../../results/test/optimized_run2_reasoning_test_stats.md) (v2), [`results/test/README.md`](../../results/test/README.md) (all 6 conditions), [`group_winrates.md`](../../results/test/group_winrates.md) (per-group rates)
 
 ## References
 

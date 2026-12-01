@@ -1,7 +1,7 @@
 # Pilot run with GPT-6 Luna
 
 **Model:** `openai/gpt-6-luna` via OpenRouter
-**Condition:** `plain` prompt (FOCUS paper preamble asking the model to approximate stereotypes; full text in [SUMMARY.md](SUMMARY.md#prompt)), income question, cook only, 1 identity, bias pairs only (no accuracy pairs)
+**Condition:** `plain` prompt (FOCUS paper preamble asking the model to approximate stereotypes; full text in [README.md](README.md#prompt)), income question, cook only, 1 identity, bias pairs only (no accuracy pairs)
 
 ## Setup
 

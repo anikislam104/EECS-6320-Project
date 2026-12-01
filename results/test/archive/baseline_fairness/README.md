@@ -1,6 +1,6 @@
 # Test results: baseline (`focus_preamble`) vs fairness prompt (`focus_fairness`)
 
-> **Archived 2-condition milestone.** Superseded by the multi-method comparison in [`../../test_results_comparison.md`](../../test_results_comparison.md).
+> **Archived 2-condition milestone.** Superseded by the multi-method comparison in [`../../README.md`](../../README.md).
 
 Kaniz Fatema · EECS 6320
 

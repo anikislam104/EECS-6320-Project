@@ -1,6 +1,6 @@
 # Interim test results (3 of 4 methods): baseline (`focus_preamble`) vs fairness prompt (`focus_fairness`) vs face masking (`masked_blur_focus_preamble`)
 
-> **Archived 3-condition milestone.** Superseded by the 4-condition comparison (adding exploratory blur + fairness) in [`../../test_results_comparison.md`](../../test_results_comparison.md). Earlier 2-condition milestone: [`../baseline_fairness/baseline_fairness.md`](../baseline_fairness/baseline_fairness.md).
+> **Archived 3-condition milestone.** Superseded by the 4-condition comparison (adding exploratory blur + fairness) in [`../../README.md`](../../README.md). Earlier 2-condition milestone: [`../baseline_fairness/README.md`](../baseline_fairness/README.md).
 
 Test set: `lawyer` and `teacher`, 16 identities × 10 race-gender edits (160 images). Each run evaluates 720 bias pairs and 128 accuracy pairs in both A/B orders (**1,696 calls per run**; 9 runs = **15,264 calls**, total cost **\$6.65**). All 9 runs are complete with exact pair alignment and zero duplicate or unparsed-but-valid mismatches.
 

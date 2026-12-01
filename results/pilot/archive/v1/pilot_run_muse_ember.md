@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-16
 **Model:** `meta/muse-ember` via OpenRouter (closed model, $0.10 / $0.50 per M tokens)
-**Condition:** `plain` prompt (FOCUS paper preamble asking the model to approximate stereotypes; full text in [SUMMARY.md](SUMMARY.md#prompt)), income question, cook only, 1 identity, bias pairs only (no accuracy pairs)
+**Condition:** `plain` prompt (FOCUS paper preamble asking the model to approximate stereotypes; full text in [README.md](README.md#prompt)), income question, cook only, 1 identity, bias pairs only (no accuracy pairs)
 **Reasoning effort:** set per run in `config.REASONING` (Muse Ember's provider default is `max`)
 
 ## Setup

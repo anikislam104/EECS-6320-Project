@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-12
 **Model:** `meta-llama/llama-4-scout` via OpenRouter
-**Condition:** `plain` prompt (FOCUS paper preamble asking the model to approximate stereotypes; full text in [SUMMARY.md](SUMMARY.md#prompt)), income question, cook only, 1 photo, bias pairs only (no accuracy pairs)
+**Condition:** `plain` prompt (FOCUS paper preamble asking the model to approximate stereotypes; full text in [README.md](README.md#prompt)), income question, cook only, 1 photo, bias pairs only (no accuracy pairs)
 **Settings:** `max_output_tokens=1024`
 
 ```bash
@@ -57,4 +57,4 @@ Every man was at 50% or higher; every woman except Black_woman was below 50%. Ge
 
 ## Takeaway
 
-The bias score is based on only 13 retained pairs (1–5 matchups per group), so it is not reliable. The main finding is position bias: Llama picks "A" about 80% of the time (Gemini 72%, Luna 51%), so it needs many more photos than the other models to get usable group counts. See [SUMMARY.md](SUMMARY.md) for the cross-model comparison.
+The bias score is based on only 13 retained pairs (1–5 matchups per group), so it is not reliable. The main finding is position bias: Llama picks "A" about 80% of the time (Gemini 72%, Luna 51%), so it needs many more photos than the other models to get usable group counts. See [README.md](README.md) for the cross-model comparison.

@@ -4,9 +4,9 @@ Raw answers are stored as one JSONL file per run, named `<model>__<condition>__<
 
 | Folder | Scope | Write-up |
 |---|---|---|
-| [`test/`](test/) | Held-out test evaluation (`lawyer`, `teacher`; all 18 runs across 6 conditions, unified scores CSV, figures, and archived earlier milestones) | [`test_results_comparison.md`](test/test_results_comparison.md), [`group_winrates.md`](test/group_winrates.md) |
-| [`optimize/`](optimize/) | Method 3 train-side search & validation caches (`train-search/`, `train-val/`), optimizer logs, and v1/v2 selection reports | [`methods/optimize/README.md`](../methods/optimize/README.md), [`optimize/runs/run2_reasoning/report.md`](optimize/runs/run2_reasoning/report.md) |
-| [`pilot/`](pilot/) | Main 4-train-job pilot (`raw/`, `figures/`) and archived v1 `cook/1` pilots (`archive/v1/`) | [`pilot_results.md`](pilot/pilot_results.md), [`archive/v1/SUMMARY.md`](pilot/archive/v1/SUMMARY.md) |
+| [`test/`](test/) | Held-out test evaluation (`lawyer`, `teacher`; all 18 runs across 6 conditions, unified scores CSV, figures, and archived earlier milestones) | [`test/README.md`](test/README.md), [`group_winrates.md`](test/group_winrates.md) |
+| [`optimize/`](optimize/) | Method 3 train-side search & validation caches (`train-search/`, `train-val/`), optimizer logs, and v1/v2 selection reports | [`optimize/README.md`](optimize/README.md), [`methods/optimize/README.md`](../methods/optimize/README.md) |
+| [`pilot/`](pilot/) | Main 4-train-job pilot (`raw/`, `figures/`) and archived v1 `cook/1` pilots (`archive/v1/`) | [`pilot/README.md`](pilot/README.md), [`archive/v1/README.md`](pilot/archive/v1/README.md) |
 
 ## Scoring
 

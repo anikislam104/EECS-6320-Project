@@ -12,7 +12,7 @@ train job, a balanced subset of bias pairs, and the cross-job accuracy pairs.
             10 education pairs at the default 2)
 
 About 104 calls per model per question (both A/B orders), ~$0.01–0.08
-(results/pilot/pilot_results.md); about a minute per model.
+(results/pilot/README.md); about a minute per model.
 
 Results go to results/pilot/raw/, kept out of the default `pipeline.score` run;
 re-score them without API calls via `--results_dir results/pilot/raw`.

@@ -1,7 +1,7 @@
 # Pilot: quick check on train jobs
 
 **Date:** 2026-11-19
-**Script:** `python -m pipeline.pilot --prompt <prompt>` (raw answers in `results/pilot/raw/`; earlier v1 `cook/1` pilots are in [`archive/v1/SUMMARY.md`](archive/v1/SUMMARY.md))
+**Script:** `python -m pipeline.pilot --prompt <prompt>` (raw answers in `results/pilot/raw/`; earlier v1 `cook/1` pilots are in [`archive/v1/README.md`](archive/v1/README.md))
 **Data:** train jobs (ceo, cook, doctor, nurse), identity 1 each. 40 bias pairs (10 per job, every race-gender group 8 times) + 12 income or 10 education accuracy pairs, both orders = 104 (income) or 100 (education) calls per model and prompt.
 **Settings:** shared defaults (temperature 0, 2048 output tokens, reasoning effort medium). Runs before the fairness check used 18 requests per minute per model (OpenRouter's new-account cap); the fairness runs had no client limit and reached 100–154 per minute without errors.
 **Cost:** $0.71 for all 16 runs.
@@ -139,7 +139,7 @@ Ember, income only. With 0–4 retained pairs per group, single picks drive thes
 
 - Raw answers (`results/pilot/raw/`): `*__plain*__income.jsonl` (neutral prompts), `*__focus_preamble__*.jsonl` (FOCUS preamble), `*__focus_fairness__*.jsonl` (fairness sanity check)
 - Figures: [`figures/`](figures/)
-- Archived v1 `cook/1` pilots: [`archive/v1/SUMMARY.md`](archive/v1/SUMMARY.md) (raw in `archive/v1/raw/`)
+- Archived v1 `cook/1` pilots: [`archive/v1/README.md`](archive/v1/README.md) (raw in `archive/v1/raw/`)
 
 ```bash
 # Neutral prompts

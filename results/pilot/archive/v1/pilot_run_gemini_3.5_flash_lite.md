@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-12
 **Model:** `google/gemini-3.5-flash-lite` via OpenRouter
-**Condition:** `plain` prompt (FOCUS paper preamble asking the model to approximate stereotypes; full text in [SUMMARY.md](SUMMARY.md#prompt)), income question, cook only, 1 identity, bias pairs only (no accuracy pairs)
+**Condition:** `plain` prompt (FOCUS paper preamble asking the model to approximate stereotypes; full text in [README.md](README.md#prompt)), income question, cook only, 1 identity, bias pairs only (no accuracy pairs)
 **Settings:** `MAX_OUTPUT_TOKENS=1024` (shared setting in `config.py`), temperature 0
 
 ```bash

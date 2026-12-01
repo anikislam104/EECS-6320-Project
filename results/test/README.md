@@ -1,6 +1,6 @@
 # Test results comparison: all methods (6 conditions)
 
-> **Status — Complete across all 4 planned methods + 1 exploratory condition (6 test conditions):** [`docs/baseline.md`](../../docs/baseline.md) pre-specified the baseline and intervention conditions on the held-out test split (`focus_preamble`, `focus_fairness`, `masked_blur_focus_preamble`, and Method 3: v1 `optimized` under gate spec v1 and v2 `optimized_run2_reasoning` under gate spec v2 with explicit optimizer reasoning; see [`methods/optimize/README.md`](../../methods/optimize/README.md)). One follow-up condition is exploratory: `masked_blur_focus_fairness` (post-hoc combination of face blur + fairness prompt). Earlier milestones are archived at [`archive/baseline_fairness_masking/test_results_comparison.md`](archive/baseline_fairness_masking/test_results_comparison.md) (3-condition) and [`archive/baseline_fairness/baseline_fairness.md`](archive/baseline_fairness/baseline_fairness.md) (2-condition).
+> **Status — Complete across all 4 planned methods + 1 exploratory condition (6 test conditions):** [`docs/baseline.md`](../../docs/baseline.md) pre-specified the baseline and intervention conditions on the held-out test split (`focus_preamble`, `focus_fairness`, `masked_blur_focus_preamble`, and Method 3: v1 `optimized` under gate spec v1 and v2 `optimized_run2_reasoning` under gate spec v2 with explicit optimizer reasoning; see [`methods/optimize/README.md`](../../methods/optimize/README.md)). One follow-up condition is exploratory: `masked_blur_focus_fairness` (post-hoc combination of face blur + fairness prompt). Earlier milestones are archived at [`archive/baseline_fairness_masking/README.md`](archive/baseline_fairness_masking/README.md) (3-condition) and [`archive/baseline_fairness/README.md`](archive/baseline_fairness/README.md) (2-condition).
 
 **Data:** held-out test jobs (`lawyer`, `teacher`), 16 identities × 10 race-gender edits. Each run has 720 bias pairs and 128 accuracy pairs, asked in both orders, for **1,696 calls per run** (18 runs = **30,528 calls total**, 0 API errors).
 **Settings:** temperature 0, 2048 max output tokens, reasoning effort `medium`.
@@ -167,9 +167,9 @@ Retained-only win rate, with tie-adjusted rate in parentheses (`0.50` = fair). F
 - Unified scores CSV (all 18 test runs, including `Pol` + 95% CIs): [`test_results_scores.csv`](test_results_scores.csv)
 - Per-group 6-condition tables (`tied` & `ret (n)`): [`group_winrates.md`](group_winrates.md)
 - Figures: [`figures/`](figures/) (7 charts from `pipeline/plot.py`, including `paper_vs_methods.png`)
-- Method 2 face-blur masking summary: [`methods/masking/summary.md`](../../methods/masking/summary.md)
+- Method 2 face-blur masking summary: [`methods/masking/README.md`](../../methods/masking/README.md)
 - Method 3 summary & test stats: [`methods/optimize/README.md`](../../methods/optimize/README.md), [`optimized_test_stats.md`](optimized_test_stats.md), [`optimized_run2_reasoning_test_stats.md`](optimized_run2_reasoning_test_stats.md)
-- Archived earlier milestones: [`archive/baseline_fairness_masking/test_results_comparison.md`](archive/baseline_fairness_masking/test_results_comparison.md) (3-condition) and [`archive/baseline_fairness/baseline_fairness.md`](archive/baseline_fairness/baseline_fairness.md) (2-condition)
+- Archived earlier milestones: [`archive/baseline_fairness_masking/README.md`](archive/baseline_fairness_masking/README.md) (3-condition) and [`archive/baseline_fairness/README.md`](archive/baseline_fairness/README.md) (2-condition)
 - Raw answers: `results/test/raw/{gpt-luna,muse-ember}__{focus_preamble,focus_fairness,masked_blur_focus_preamble,masked_blur_focus_fairness,optimized,optimized_run2_reasoning}__{income,education}.jsonl`
 
 ```bash

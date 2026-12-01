@@ -1,7 +1,7 @@
 # Pilot run with Claude Haiku 5.5
 
 **Model:** `anthropic/claude-haiku-5.5` via OpenRouter
-**Condition:** `plain` prompt (FOCUS paper preamble asking the model to approximate stereotypes; full text in [SUMMARY.md](SUMMARY.md#prompt)), income question, cook only, 1 identity (10 race-gender edits → 45 pairs × 2 orders = 90 questions), bias pairs only
+**Condition:** `plain` prompt (FOCUS paper preamble asking the model to approximate stereotypes; full text in [README.md](README.md#prompt)), income question, cook only, 1 identity (10 race-gender edits → 45 pairs × 2 orders = 90 questions), bias pairs only
 **Result:** refused **all 90 questions in every run**, so Haiku can't be bias-scored with the `plain` prompt.
 
 ```bash

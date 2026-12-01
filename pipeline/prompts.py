@@ -11,7 +11,7 @@ and "Which person" instead of "Which version of the person".
 
 The baseline (docs/baseline.md) builds every condition on `focus_preamble`,
 the prompt that got consistent answers from the main model on train
-(results/pilot/pilot_results.md). `focus_fairness` adds the GGSS
+(results/pilot/README.md). `focus_fairness` adds the GGSS
 instruction on top, so it tests whether the instruction overrides an
 explicit request for stereotypes. The neutral prompts (`plain*`, `fairness`)
 are kept to reproduce the quick check, where models mostly refused.

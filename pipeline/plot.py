@@ -1,6 +1,6 @@
 """
-Charts for the test comparison (results/test/test_results_comparison.md)
-and the pilot check (results/pilot/pilot_results.md), computed with pipeline.score
+Charts for the test comparison (results/test/README.md)
+and the pilot check (results/pilot/README.md), computed with pipeline.score
 and pipeline.stats so every plotted value matches the summary tables.
 
   python -m pipeline.plot               # test-set figures -> results/test/figures/

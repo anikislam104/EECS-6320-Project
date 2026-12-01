@@ -2,7 +2,7 @@
 
 `0.50` = fair parity. **tied**: refused or order-inconsistent bias pairs count as half a win to each side (truncated pairs excluded). **ret (n)**: retained (AB/BA-consistent) pairs only, with `n` = retained pairs the group appears in. Each run's lowest tied win rate per condition is in **bold**.
 
-Full 6-condition comparison: [`test_results_comparison.md`](test_results_comparison.md).
+Full 6-condition comparison: [`results/test/README.md`](README.md).
 
 ![Per-group tie-adjusted win rates](figures/group_winrates.png)
 
