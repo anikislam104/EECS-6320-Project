@@ -134,3 +134,23 @@ Ember, income only. With 0–4 retained pairs per group, single picks drive thes
 - **The retained-only bias score misses these changes** (Luna 0.29 → 0.29), because it ignores the pairs that stopped being consistent. Hence `bias_score_tied` is the baseline's main bias measure ([`docs/baseline.md`](../../docs/baseline.md)), reported with the A/B split so the mechanism stays visible.
 - **Ember flips rather than shrinks:** its consistent man-vs-woman picks go from men (8/8) to mostly women (3 of 4), and Black faces win all 3 of their consistent pairs against non-Black faces (none before). White man drops from the top (0.69) to the bottom (0.31). Its tie-adjusted bias score stays at 0.10, on very few retained pairs.
 - **The condition is ready for the test run** as is. With 22 man-vs-woman pairs from 4 photos, these are directions, not effect sizes; the test set (720 bias pairs) gives the firm numbers.
+
+## Files and how to reproduce
+
+- Raw answers (`results/pilot/raw/`): `*__plain*__income.jsonl` (neutral prompts), `*__focus_preamble__*.jsonl` (FOCUS preamble), `*__focus_fairness__*.jsonl` (fairness sanity check)
+- Figures: [`figures/`](figures/)
+- Archived v1 `cook/1` pilots: [`archive/v1/SUMMARY.md`](archive/v1/SUMMARY.md) (raw in `archive/v1/raw/`)
+
+```bash
+# Neutral prompts
+python -m pipeline.score --results_dir results/pilot/raw --match __plain
+
+# FOCUS preamble vs. + fairness
+python -m pipeline.score --results_dir results/pilot/raw --match __focus_ --groups
+
+# Fairness only
+python -m pipeline.score --results_dir results/pilot/raw --match fairness
+
+# Fairness pilot figures
+python -m pipeline.plot --split pilot
+```

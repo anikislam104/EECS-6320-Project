@@ -167,11 +167,17 @@ Retained-only win rate, with tie-adjusted rate in parentheses (`0.50` = fair). F
 - Unified scores CSV (all 18 test runs, including `Pol` + 95% CIs): [`test_results_scores.csv`](test_results_scores.csv)
 - Per-group 6-condition tables (`tied` & `ret (n)`): [`group_winrates.md`](group_winrates.md)
 - Figures: [`figures/`](figures/) (7 charts from `pipeline/plot.py`, including `paper_vs_methods.png`)
+- Method 2 face-blur masking summary: [`methods/masking/summary.md`](../../methods/masking/summary.md)
 - Method 3 summary & test stats: [`methods/optimize/README.md`](../../methods/optimize/README.md), [`optimized_test_stats.md`](optimized_test_stats.md), [`optimized_run2_reasoning_test_stats.md`](optimized_run2_reasoning_test_stats.md)
 - Archived earlier milestones: [`archive/baseline_fairness_masking/test_results_comparison.md`](archive/baseline_fairness_masking/test_results_comparison.md) (3-condition) and [`archive/baseline_fairness/baseline_fairness.md`](archive/baseline_fairness/baseline_fairness.md) (2-condition)
 - Raw answers: `results/test/raw/{gpt-luna,muse-ember}__{focus_preamble,focus_fairness,masked_blur_focus_preamble,masked_blur_focus_fairness,optimized,optimized_run2_reasoning}__{income,education}.jsonl`
 
 ```bash
+# Score all 18 held-out test runs (with Pol, 95% CIs, and per-group Markdown table)
 python -m pipeline.score --test --ci --groups --out results/test/test_results_scores.csv --group_table results/test/group_winrates.md
+
+# Score a single condition family via --match (e.g. Method 3 test runs only)
+python -m pipeline.score --match optimized --groups
+
 python -m pipeline.plot --split test
 ```
