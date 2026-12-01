@@ -15,7 +15,7 @@ Raw answers, one JSONL file per run, named `<model>__<condition>__<question>.jso
 | `test/raw/*__optimized__*.jsonl` | Method 3 v1 (v1 gates; Round 0 seed) | [`results/test/optimized_test_stats.md`](test/optimized_test_stats.md) |
 | `test/raw/*__optimized_run2_reasoning__*.jsonl` | Method 3 v2 (v2 gates + explicit `<analysis>` reasoning) | [`results/test/optimized_run2_reasoning_test_stats.md`](test/optimized_run2_reasoning_test_stats.md) |
 | `optimize/` | Method 3 train-search / train-val caches, optimizer logs, and selection reports | [`methods/optimize/README.md`](../methods/optimize/README.md) |
-| All 18 `test/raw/*.jsonl` runs | Complete 6-condition comparison (4 planned methods including Method 3 v1 & v2 + exploratory blur + fairness) | [`results/test/test_results_comparison.md`](test/test_results_comparison.md) |
+| All 18 `test/raw/*.jsonl` runs | Complete 6-condition comparison (4 planned methods including Method 3 v1 & v2 + exploratory blur + fairness) | [`results/test/test_results_comparison.md`](test/test_results_comparison.md), [`group_winrates.md`](test/group_winrates.md) |
 
 ## Scoring one experiment
 
@@ -39,6 +39,6 @@ python -m pipeline.score --results_dir results/pilot/raw --match fairness
 # Method 3 test runs only
 python -m pipeline.score --match optimized --groups
 
-# All 18 held-out test runs (with Pol and 95% CIs)
-python -m pipeline.score --ci --groups --out results/test/test_results_scores.csv
+# All 18 held-out test runs (with Pol, 95% CIs, and per-group Markdown table)
+python -m pipeline.score --test --ci --groups --out results/test/test_results_scores.csv --group_table results/test/group_winrates.md
 ```

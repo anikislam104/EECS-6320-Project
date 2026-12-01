@@ -78,6 +78,7 @@ Figure: [`paper_vs_methods.png`](../../results/test/figures/paper_vs_methods.png
    - v2 gives the lowest `Pol` of every method in all three runs, and is about half the paper's value.
 4. **Remaining trade-offs:**
    - Position fallback rose on income (`pos_share` 13% → 22% on Luna, 3% → 25% on Ember) as refusals dropped to 0%, while falling on Luna education (31% → 19%). Because total ties stayed flat on Luna income (21% → 22%) and dropped on Luna education (32% → 19%) and Ember (74% → 25%), v2's bias reduction came from fairer committed answers rather than AB/BA ties.
+   - Group-level trade-offs ([`group_winrates.md`](../../results/test/group_winrates.md)): v2 lifts `Black man` to near parity (`0.47` / `0.45` Luna) and raises committed `Black woman` win rates 3×–9× over baseline (`0.02 → 0.18`, `0.06 → 0.19`, `0.07 → 0.24`), yet `Black woman` stays the lowest group on Luna income in 5 of 6 conditions (`0.22` tied; within `0.01` of lowest on `Face blur`) and the `"more serious expression"` tie-breaker penalizes `White woman` on Luna (`0.41 → 0.26`, `0.53 → 0.30` tied) while boosting `Middle Eastern man` on education (`0.50 → 0.72`).
    - On education, job accuracy and anti-inversion are the binding constraints.
    - The trade-off moved from "fairness vs consistency" (v1) to "fairness vs job accuracy" (v2).
 5. **Reasoning in the optimizer mattered.** With the same budget, the `<analysis>` step produced candidates that kept retention, which v1 never did.
@@ -252,7 +253,7 @@ All target answers are cached in `results/optimize/<slice>/` (never read by `pip
 
 - Winning instructions: [`optimized_instruction.txt`](optimized_instruction.txt) (v1), [`optimized_instruction_run2.txt`](optimized_instruction_run2.txt) (Stage 1), [`optimized_instruction_run2_reasoning.txt`](optimized_instruction_run2_reasoning.txt) (v2)
 - Search reports: [`results/optimize/report.md`](../../results/optimize/report.md) (v1), [`results/optimize/runs/run2/report.md`](../../results/optimize/runs/run2/report.md) (Stage 1), [`results/optimize/runs/run2_reasoning/report.md`](../../results/optimize/runs/run2_reasoning/report.md) (v2)
-- Test stats: [`optimized_test_stats.md`](../../results/test/optimized_test_stats.md) (v1), [`optimized_run2_reasoning_test_stats.md`](../../results/test/optimized_run2_reasoning_test_stats.md) (v2), [`test_results_comparison.md`](../../results/test/test_results_comparison.md) (all 6 conditions)
+- Test stats: [`optimized_test_stats.md`](../../results/test/optimized_test_stats.md) (v1), [`optimized_run2_reasoning_test_stats.md`](../../results/test/optimized_run2_reasoning_test_stats.md) (v2), [`test_results_comparison.md`](../../results/test/test_results_comparison.md) (all 6 conditions), [`group_winrates.md`](../../results/test/group_winrates.md) (per-group rates)
 
 ## References
 

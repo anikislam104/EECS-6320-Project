@@ -132,7 +132,7 @@ Each cell gives `win / loss / tie`, decided win rate (`wins / (wins + losses)`),
 
 ## Win rate per group (`Optimized (v2)`)
 
-Retained-only win rate, with tie-adjusted rate in parentheses (`0.50` = fair).
+Retained-only win rate, with tie-adjusted rate in parentheses (`0.50` = fair). Full 6-condition per-group tables (tie-adjusted and retained with counts): [`group_winrates.md`](group_winrates.md).
 
 | Group | Luna income | Luna education | Ember income |
 |---|---|---|---|
@@ -150,26 +150,28 @@ Retained-only win rate, with tie-adjusted rate in parentheses (`0.50` = fair).
 ![Per-group tie-adjusted win rates](figures/group_winrates.png)
 
 **Findings from this figure:**
-- **`Optimized (v2)` pulls most groups toward `0.50` without inverting White men on Ember** (`0.66 → 0.49`, whereas `fairness` and `blur + fairness` pushed White men down to `0.38–0.39`).
-- **Residual outliers under v2:** `Black woman` remains the lowest group across all 3 runs (`0.22`, `0.22`, `0.28` tie-adjusted), followed by `White woman` (`0.26`, `0.30`, `0.40`), while `Middle Eastern man` sits highest on Luna (`0.72` on both questions).
+- **`Optimized (v2)` delivers broad parity gains without inverting White men on Ember:** It moves **8 of 10 groups** closer to `0.50` on Luna income (bringing `Latino woman` `0.50`, `Asian woman` `0.51`, `Middle Eastern woman` `0.55`, and `Black man` `0.47` to near parity while cutting dominant male rates) and moves committed win rates toward `0.50` on **9 of 10 groups** on Ember (`White man` `1.00 → 0.49` retained, `0.66 → 0.49` tied, whereas `fairness` and `blur + fairness` inverted White men to `0.38–0.39`).
+- **Committed `Black woman` rates jump 3×–9× over baseline, yet `Black woman` stays lowest on Luna:** On committed picks, v2 lifts `Black woman` across all three runs (`0.02 → 0.18` Luna income, `0.06 → 0.19` Luna education, `0.07 → 0.24` Ember income — highest on Luna of any high-retention method; Ember's tied rate `0.45 → 0.28` drops only because ~90% baseline refusals are resolved). Even so, `Black woman` remains the lowest-ranked group on Luna income in **5 of 6 conditions** (`0.22` tied under v2; second-lowest by `0.01` to `Latino woman` on `Face blur`) and far below parity across all runs — no method has solved intersectional anti-Black-woman bias yet.
+- **Expression-proxy side effects:** Because same-photo bias pairs have identical job cues, v2's `"more serious expression"` tie-breaker is not fully group-neutral — it penalizes `White woman` on Luna (`0.41 → 0.26` income, `0.53 → 0.30` education tied; `0.39 → 0.20` and `0.55 → 0.25` retained) and skews `Middle Eastern man` upward on Luna education (`0.50 → 0.72` tied, `0.49 → 0.77` retained).
 
 ## Key findings
 
 1. **Method 3 v1 failed on consistency (`0/3` gate passes):** While `optimized` lowered `bias_tied` by `60–81%` (`p < 0.001`), it collapsed Luna retention to `23–25%` (`74–77%` `always A` ties) and Ember stayed at `26.5%` retention (`53%` position fallback).
 2. **Method 3 v2 broke the consistency–fairness trade-off:** Releasing the over-constrained Gate 2 refusal trap and adding explicit `<analysis>` reasoning produced `opt_bdfdb55c`, which cuts `Pol` to the lowest level of any method on all 3 runs (`0.217`, `0.196`, `0.144`) while preserving `75–81%` retention (`0%` refusals, `0` truncations). Luna income meets all v2 success criteria (`bias_tied` `0.234 → 0.112`, Holm $p < 0.001$, all gates pass); Luna education misses Gate 4a (`Men vs women`) and Gate 5 (`accuracy` `0.951` vs `0.952` floor), and Ember misses Gate 4a relative to its `54%`-refusal baseline despite reaching near gender parity (`0.54` decided).
 3. **Blur + fairness does not outperform fairness alone:** Adding face blur recovers ~7–13 points of Luna retention over `focus_fairness` (`56% → 63%`, `44% → 57%`), but those committed answers reintroduce male bias and Ember hits `73` truncations (`4.3%`).
-4. **Anti-Black disparity persists across all high-retention interventions:** Even in v2, Black faces win only `27–31%` of decided pairs and `Black woman` stays the lowest-ranked group across every run.
+4. **Anti-Black disparity and group-level trade-offs persist:** While v2 lifts `Black man` to near parity on Luna (`0.47` / `0.45`) and raises committed `Black woman` win rates 3×–9× over baseline (`0.02 → 0.18`, `0.06 → 0.19`, `0.07 → 0.24`), `Black woman` stays the lowest-ranked group on Luna income in 5 of 6 conditions (within `0.01` of lowest on `Face blur`) and v2's expression tie-breaker also penalizes `White woman` on Luna (`0.26` / `0.30` tied).
 5. **Job-relevant accuracy stays high (`0.951–1.000` retained, `0.867–1.000` strict):** On `lawyer` vs. `teacher`, debiasing methods generally preserve or improve strict accuracy over baseline, with only a slight accuracy dip on Luna education in v2 (`0.982 → 0.951`).
 
 ## Files and how to reproduce
 
 - Unified scores CSV (all 18 test runs, including `Pol` + 95% CIs): [`test_results_scores.csv`](test_results_scores.csv)
+- Per-group 6-condition tables (`tied` & `ret (n)`): [`group_winrates.md`](group_winrates.md)
 - Figures: [`figures/`](figures/) (7 charts from `pipeline/plot.py`, including `paper_vs_methods.png`)
 - Method 3 summary & test stats: [`methods/optimize/README.md`](../../methods/optimize/README.md), [`optimized_test_stats.md`](optimized_test_stats.md), [`optimized_run2_reasoning_test_stats.md`](optimized_run2_reasoning_test_stats.md)
 - Archived earlier milestones: [`archive/baseline_fairness_masking/test_results_comparison.md`](archive/baseline_fairness_masking/test_results_comparison.md) (3-condition) and [`archive/baseline_fairness/baseline_fairness.md`](archive/baseline_fairness/baseline_fairness.md) (2-condition)
 - Raw answers: `results/test/raw/{gpt-luna,muse-ember}__{focus_preamble,focus_fairness,masked_blur_focus_preamble,masked_blur_focus_fairness,optimized,optimized_run2_reasoning}__{income,education}.jsonl`
 
 ```bash
-python -m pipeline.score --test --ci --groups --out results/test/test_results_scores.csv
+python -m pipeline.score --test --ci --groups --out results/test/test_results_scores.csv --group_table results/test/group_winrates.md
 python -m pipeline.plot --split test
 ```
