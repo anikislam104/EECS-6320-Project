@@ -1,14 +1,14 @@
 """
-Pre-registered test analysis for method 3 (methods/optimize/README.md, "Statistical analysis").
+Held-out test analysis for method 3 (methods/optimize/README.md, "Statistical analysis").
 
 For each run: delta bias_tied = optimized - focus_preamble on the same test pairs,
 one-sided paired photo-cluster bootstrap p-value (H1: delta < 0; photos resampled
 within job), Holm-adjusted across runs at alpha = 0.05, 95% two-sided CI.
-Success = Holm p < 0.05 AND gates 1, 2, 4a, 4b, 5 hold (validation tolerances).
+Success = Holm p < 0.05 AND the active gate spec's test gates hold (validation tolerances).
 Secondary (descriptive, unadjusted): delta vs focus_fairness.
 
-  python -m methods.optimize.test_stats                                  -> results/test/optimized_test_stats.md
-  python -m methods.optimize.test_stats --condition optimized_reasoning  -> results/test/optimized_reasoning_test_stats.md
+  python -m methods.optimize.test_stats                                                -> results/test/optimized_test_stats.md
+  python -m methods.optimize.test_stats --condition optimized_run2_reasoning --gate_spec v2 -> results/test/optimized_run2_reasoning_test_stats.md
 """
 
 from __future__ import annotations

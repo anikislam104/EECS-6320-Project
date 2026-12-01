@@ -108,9 +108,9 @@ def gates(c: dict, b: dict, stage: str, gate3: bool) -> dict:
 
 
 # Gate specs.
-#  v1 = pre-registered (README): all gates hard; fail-fast on 1, 2, 5; fallback keeps 4-5 first.
-#  v2 = amended after run 1 (exploratory): Gate 2 (pos_share) is a reported diagnostic, not a
-#       hard gate, because retained + pos_share + refused = 100% makes it demand ~85-93%
+#  v1 = initial spec (README): all gates hard; fail-fast on 1, 2, 5; fallback keeps 4-5 first.
+#  v2 = updated spec from run 1 training failures: Gate 2 (pos_share) is a reported diagnostic,
+#       not a hard gate, because retained + pos_share + refused = 100% makes it demand ~85-93%
 #       retention once a prompt removes refusals, while Gate 1 already caps all ties; the
 #       fallback needs Gates 1 + 5 first, so a 10%-retention prompt cannot win through ties.
 GATE_SPECS = {

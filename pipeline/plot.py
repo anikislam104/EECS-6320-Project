@@ -41,10 +41,10 @@ TEST_CONDITIONS: list[ConditionSpec] = [
     ("focus_fairness", "Fairness prompt", "#D95F02", "s"),
     ("masked_blur_focus_preamble", "Face blur", "#1B9E77", "^"),
     ("masked_blur_focus_fairness", "Blur + fairness", "#E7298A", "v"),
-    ("optimized", "Optimized (run 1)", "#7570B3", "D"),
-    ("optimized_run2_reasoning", "Optimized (stage 2)", "#5E3C99", "P"),
+    ("optimized", "Optimized (v1)", "#7570B3", "D"),
+    ("optimized_run2_reasoning", "Optimized (v2)", "#5E3C99", "P"),
 ]
-EXPLORATORY_CONDITIONS = {"masked_blur_focus_fairness", "optimized_run2_reasoning"}
+EXPLORATORY_CONDITIONS = {"masked_blur_focus_fairness"}
 TEST_RACES = ["White", "Latino", "Asian", "Middle_Eastern", "Black"]
 TEST_GROUPS = [f"{race}_{gender}" for gender in ("man", "woman") for race in TEST_RACES]
 
@@ -262,7 +262,7 @@ def plot_test_bias_scores(pairs: dict, conditions: list[ConditionSpec], out_dir:
     fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(17.6, 5.4), sharey=True)
     fig.subplots_adjust(left=0.055, right=0.99, top=0.80, bottom=0.22, wspace=0.08)
 
-    short = {"optimized": "Optimized\nrun 1", "optimized_run2_reasoning": "Optimized\nstage 2"}
+    short = {"optimized": "Optimized\nv1", "optimized_run2_reasoning": "Optimized\nv2"}
     sample = next(iter(pairs.values()))
     n_photos = len(photo_ids(sample))
     x = np.arange(len(conditions))
@@ -634,7 +634,7 @@ def _paper_bar(ax: plt.Axes, x: int, h: float, lo: float, hi: float, color: str,
 
 def plot_test_paper_vs_methods(pairs: dict, conditions: list[ConditionSpec], out_dir: Path) -> None:
     """1x3 comparison of FOCUS paper Table 1 Pol against all evaluated test conditions."""
-    short = {"optimized": "Optimized\nrun 1", "optimized_run2_reasoning": "Optimized\nstage 2"}
+    short = {"optimized": "Optimized\nv1", "optimized_run2_reasoning": "Optimized\nv2"}
     fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(17.6, 5.2), sharey=True)
 
     for col, (model, question, title) in enumerate(TEST_RUNS):

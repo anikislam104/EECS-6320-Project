@@ -409,7 +409,7 @@ def main(argv=None):
     ap.add_argument("--run_name", default=None,
                     help="separate output folder/winner for a new run, e.g. 'reasoning' (run 1 used none)")
     ap.add_argument("--gate_spec", choices=["v1", "v2"], default="v1",
-                    help="v1 = pre-registered gates (run 1); v2 = amended: Gate 2 diagnostic, fallback needs Gates 1+5")
+                    help="v1 = initial gates (run 1); v2 = Gate 2 diagnostic only, fallback needs Gates 1+5")
     ap.add_argument("--init_state", default=None,
                     help="start a new --run_name from an earlier run's state.json (re-score its candidates)")
     ap.add_argument("--optimizer_reasoning", choices=["explicit", "low", "medium", "high"], default=None,

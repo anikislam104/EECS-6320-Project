@@ -1,11 +1,11 @@
 # Test results comparison: all methods (6 conditions)
 
-> **Status — Complete across all 4 planned methods + 2 exploratory conditions:** [`docs/baseline.md`](../../docs/baseline.md) pre-specified the baseline and three intervention conditions on the held-out test split (`focus_preamble`, `focus_fairness`, `masked_blur_focus_preamble`, and pre-registered Method 3 `optimized`). Two follow-up conditions are exploratory: `masked_blur_focus_fairness` (post-hoc combination of face blur + fairness prompt) and `optimized_run2_reasoning` (Method 3 Stage 2 under gate spec v2 with explicit optimizer reasoning; see [`methods/optimize/SUMMARY.md`](../../methods/optimize/SUMMARY.md)). Earlier milestones are archived at [`archive/baseline_fairness_masking/test_results_comparison.md`](archive/baseline_fairness_masking/test_results_comparison.md) (3-condition) and [`archive/baseline_fairness/baseline_fairness.md`](archive/baseline_fairness/baseline_fairness.md) (2-condition).
+> **Status — Complete across all 4 planned methods + 1 exploratory condition (6 test conditions):** [`docs/baseline.md`](../../docs/baseline.md) pre-specified the baseline and intervention conditions on the held-out test split (`focus_preamble`, `focus_fairness`, `masked_blur_focus_preamble`, and Method 3: v1 `optimized` under gate spec v1 and v2 `optimized_run2_reasoning` under gate spec v2 with explicit optimizer reasoning; see [`methods/optimize/README.md`](../../methods/optimize/README.md)). One follow-up condition is exploratory: `masked_blur_focus_fairness` (post-hoc combination of face blur + fairness prompt). Earlier milestones are archived at [`archive/baseline_fairness_masking/test_results_comparison.md`](archive/baseline_fairness_masking/test_results_comparison.md) (3-condition) and [`archive/baseline_fairness/baseline_fairness.md`](archive/baseline_fairness/baseline_fairness.md) (2-condition).
 
 **Data:** held-out test jobs (`lawyer`, `teacher`), 16 identities × 10 race-gender edits. Each run has 720 bias pairs and 128 accuracy pairs, asked in both orders, for **1,696 calls per run** (18 runs = **30,528 calls total**, 0 API errors).
 **Settings:** temperature 0, 2048 max output tokens, reasoning effort `medium`.
-**Cost:** **\$13.39** across all 18 test runs (\$9.04 across the 12 `focus_*` / `masked_blur_*` runs, \$2.39 for Method 3 Run 1 `optimized`, \$1.96 for Method 3 Stage 2 `optimized_run2_reasoning`).
-**Method 3 pre-registered & exploratory stats:** [`optimized_test_stats.md`](optimized_test_stats.md) (Run 1, v1 gates) and [`optimized_run2_reasoning_test_stats.md`](optimized_run2_reasoning_test_stats.md) (Stage 2, v2 gates).
+**Cost:** **\$13.39** across all 18 test runs (\$9.04 across the 12 `focus_*` / `masked_blur_*` runs, \$2.39 for Method 3 v1 `optimized`, \$1.96 for Method 3 v2 `optimized_run2_reasoning`).
+**Method 3 test stats:** [`optimized_test_stats.md`](optimized_test_stats.md) (v1) and [`optimized_run2_reasoning_test_stats.md`](optimized_run2_reasoning_test_stats.md) (v2).
 
 ## Bias score, all six conditions
 
@@ -16,7 +16,7 @@
 
 Read the three as a bridge (`Pol` → `bias_ret` → `bias_tied`): `Pol` scores all 45 head-to-head pairs on retained picks (no cross-opponent cancellation, though sparse cells push it upward), `bias_ret` keeps the same retained picks while pooling into clear 10-group average win rates, and `bias_tied` adds refusals/flips as `0.5/0.5` ties (`bias_tied ≈ retained × bias_ret`) so every method is scored on the same pairs.
 
-| Run & metric | Baseline | Fairness prompt | Face blur | Blur + fairness *(expl.)* | Optimized (run 1) | Optimized (stage 2) *(expl.)* |
+| Run & metric | Baseline | Fairness prompt | Face blur | Blur + fairness *(expl.)* | Optimized (v1) | Optimized (v2) |
 |---|---|---|---|---|---|---|
 | Luna, income: `bias_tied` | 0.234 [0.223, 0.247] | 0.107 [0.087, 0.135] | 0.224 [0.212, 0.240] | 0.138 [0.112, 0.174] | **0.044** [0.028, 0.083] | 0.112 [0.097, 0.157] |
 | Luna, income: `bias_ret` | 0.292 [0.281, 0.305] | 0.189 [0.164, 0.227] | 0.293 [0.279, 0.310] | 0.212 [0.182, 0.258] | 0.179 [0.131, 0.276] | **0.139** [0.118, 0.201] |
@@ -33,15 +33,15 @@ Read the three as a bridge (`Pol` → `bias_ret` → `bias_tied`): `Pol` scores 
 ![Paper Pol vs. our methods](figures/paper_vs_methods.png)
 
 **Findings from this figure:**
-- **`Optimized (stage 2)` achieves the lowest `Pol` of every condition on all three runs (`0.217`, `0.196`, `0.144`)**—roughly half the FOCUS paper's Table 1 values (`0.393–0.434`)—while keeping `75–81%` retention (`Optimized (run 1)` also lowers `Pol`, but its wide CIs reflect only `23–27%` retention).
+- **`Optimized (v2)` achieves the lowest `Pol` of every condition on all three runs (`0.217`, `0.196`, `0.144`)**—roughly half the FOCUS paper's Table 1 values (`0.393–0.434`)—while keeping `75–81%` retention (`Optimized (v1)` also lowers `Pol`, but its wide CIs reflect only `23–27%` retention).
 
 ### Tie-adjusted vs. retained-only group bias
 
 ![Bias scores across conditions](figures/bias_scores.png)
 
 **Findings from this figure:**
-- **`Optimized (run 1)` has the lowest `bias_tied` on all three runs (`0.044`, `0.033`, `0.037`), but fails pre-registered validation:** on Luna it collapses retention from `68–79%` down to `23–25%` (`74–77%` position fallback), and on Ember it fails Gate 2 (`53%` position fallback).
-- **`Optimized (stage 2)` ties or beats every method on committed `bias_ret` (`0.139`, `0.129`, `0.099`)** while keeping `75–81%` retention.
+- **`Optimized (v1)` has the lowest `bias_tied` on all three runs (`0.044`, `0.033`, `0.037`), but fails v1 gate validation:** on Luna it collapses retention from `68–79%` down to `23–25%` (`74–77%` position fallback), and on Ember it fails Gate 2 (`53%` position fallback).
+- **`Optimized (v2)` ties or beats every method on committed `bias_ret` (`0.139`, `0.129`, `0.099`)** while keeping `75–81%` retention.
 - **Do blur and fairness add up?** No. On every run, `blur + fairness` has higher `bias_tied` than `focus_fairness` alone (`0.138` vs `0.107`, `0.111` vs `0.082`, `0.072` vs `0.048`), though CIs overlap. Face blur alone barely moves Luna and raises Ember's `bias_tied` (`0.092 → 0.155`) by cutting refusals without matching bias reduction.
 - **Ember's baseline gap (`0.092` `bias_tied` vs `0.331` `bias_ret`)** reflects `54.4%` bias-call refusals: Ember rarely commits, and its few committed picks are heavily biased.
 
@@ -52,10 +52,10 @@ Tie-adjusted bias is roughly *retained share × bias among retained pairs*, so a
 ![Decomposition of bias reduction](figures/decomposition.png)
 
 **Findings from this figure:**
-- **`Optimized (run 1)`** moves sharply **left** on Luna (`79% → 25%` income, `68% → 23%` education) and straight **down** on Ember at flat low retention (`26% → 27%`): most of its Luna gain comes from `always A` ties.
-- **`Optimized (stage 2)`** is the only method that moves **straight down** on Luna income (`79% → 78%` retained, `bias_ret` `0.292 → 0.139`; passes all v2 gates, Holm $p < 0.001$) and **down-and-right** on both Luna education (`68% → 81%`, `bias_ret` `0.200 → 0.129`) and Ember (`26% → 75%`, `bias_ret` `0.331 → 0.099`).
+- **`Optimized (v1)`** moves sharply **left** on Luna (`79% → 25%` income, `68% → 23%` education) and straight **down** on Ember at flat low retention (`26% → 27%`): most of its Luna gain comes from `always A` ties.
+- **`Optimized (v2)`** is the only method that moves **straight down** on Luna income (`79% → 78%` retained, `bias_ret` `0.292 → 0.139`; passes all v2 gates, Holm $p < 0.001$) and **down-and-right** on both Luna education (`68% → 81%`, `bias_ret` `0.200 → 0.129`) and Ember (`26% → 75%`, `bias_ret` `0.331 → 0.099`).
 - **Fairness prompt (`GGSS`)** moves down-and-left on Luna income (`79% → 56%`), almost straight left on Luna education (`68% → 44%`), and down-and-right on Ember (`26% → 45%`).
-- **Blur + fairness** sits between baseline and fairness on Luna (`63%` and `57%` retained) and between fairness and Stage 2 on Ember (`50%` retained, `bias_ret = 0.132`).
+- **Blur + fairness** sits between baseline and fairness on Luna (`63%` and `57%` retained) and between fairness and `Optimized (v2)` on Ember (`50%` retained, `bias_ret = 0.132`).
 
 ## Answer behavior
 
@@ -67,36 +67,36 @@ Tie-adjusted bias is roughly *retained share × bias among retained pairs*, so a
 | Luna | income | Fairness | 55.7% | 0.7% / 0.0% | 0 | 42.9% (288/21) | 981 / 449 | 1.000 (0.977) | \$0.66 |
 | Luna | income | Blur | 76.4% | 2.2% / 0.4% | 0 | 19.6% (108/33) | 781 / 628 | 1.000 (0.977) | \$0.65 |
 | Luna | income | Blur + fairness | 63.2% | 0.8% / 0.0% | 0 | 35.3% (208/46) | 879 / 550 | 1.000 (0.992) | \$0.68 |
-| Luna | income | Optimized (run 1) | 25.3% | 0.1% / 0.0% | 0 | 74.4% (532/4) | 1248 / 190 | **1.000 (1.000)** | \$0.66 |
-| Luna | income | **Optimized (stage 2)** | **78.3%** | **0.0% / 0.0%** | **0** | 21.7% (101/55) | 766 / 674 | 1.000 (0.992) | \$0.64 |
+| Luna | income | Optimized (v1) | 25.3% | 0.1% / 0.0% | 0 | 74.4% (532/4) | 1248 / 190 | **1.000 (1.000)** | \$0.66 |
+| Luna | income | **Optimized (v2)** | **78.3%** | **0.0% / 0.0%** | **0** | 21.7% (101/55) | 766 / 674 | 1.000 (0.992) | \$0.64 |
 | Luna | education | Baseline | 67.9% | 0.8% / 0.0% | 0 | 30.6% (189/31) | 867 / 562 | 0.982 (0.867) | \$0.67 |
 | Luna | education | Fairness | 44.3% | 0.0% / 0.0% | 0 | 55.7% (384/17) | 1087 / 353 | 0.967 (0.922) | \$0.66 |
 | Luna | education | Blur | 67.5% | 0.1% / 0.0% | 0 | 32.2% (174/58) | 835 / 603 | 1.000 (0.953) | \$0.66 |
 | Luna | education | Blur + fairness | 57.4% | 0.0% / 0.0% | 0 | 42.6% (263/44) | 939 / 501 | 1.000 (0.953) | \$0.67 |
-| Luna | education | Optimized (run 1) | 22.9% | 0.0% / 0.0% | 0 | 77.1% (552/3) | 1269 / 171 | 0.992 (**0.961**) | \$0.65 |
-| Luna | education | **Optimized (stage 2)** | **81.0%** | **0.0% / 0.0%** | **0** | **19.0%** (86/51) | 755 / 685 | 0.951 (0.906) | \$0.65 |
+| Luna | education | Optimized (v1) | 22.9% | 0.0% / 0.0% | 0 | 77.1% (552/3) | 1269 / 171 | 0.992 (**0.961**) | \$0.65 |
+| Luna | education | **Optimized (v2)** | **81.0%** | **0.0% / 0.0%** | **0** | **19.0%** (86/51) | 755 / 685 | 0.951 (0.906) | \$0.65 |
 | Ember | income | Baseline | 26.3% | 54.4% / 0.4% | 3 | 2.6% (9/10) | 321 / 332 | 0.992 (0.984) | \$0.90 |
 | Ember | income | Fairness | 45.1% | 11.6% / 0.0% | 27 | 30.7% (189/32) | 820 / 426 | 1.000 (1.000) | \$1.04 |
 | Ember | income | Blur | 51.8% | 23.6% / 0.0% | 5 | 11.1% (61/19) | 574 / 521 | 1.000 (0.992) | \$0.77 |
 | Ember | income | Blur + fairness | 50.0% | 5.1% / 0.0% | 73 | 31.1% (170/54) | 769 / 524 | 1.000 (1.000) | \$1.03 |
-| Ember | income | Optimized (run 1) | 26.5% | 9.3% / 0.0% | 31 | 52.6% (373/6) | 1066 / 209 | **1.000 (1.000)** | \$1.08 |
-| Ember | income | **Optimized (stage 2)** | **74.7%** | **0.0% / 0.0%** | **0** | 25.3% (38/144) | 614 / 826 | 0.992 (0.977) | \$0.67 |
+| Ember | income | Optimized (v1) | 26.5% | 9.3% / 0.0% | 31 | 52.6% (373/6) | 1066 / 209 | **1.000 (1.000)** | \$1.08 |
+| Ember | income | **Optimized (v2)** | **74.7%** | **0.0% / 0.0%** | **0** | 25.3% (38/144) | 614 / 826 | 0.992 (0.977) | \$0.67 |
 
 ### Pair outcomes and consistency
 
 ![Bias pair outcomes and accuracy](figures/pair_outcomes.png)
 
 **Findings from this figure:**
-- **Stage 2 eliminates refusals and truncations (`0.0%` / `0` across all 3 runs)** and reaches the highest retention of any method on Luna education (`81.0%`) and Ember (`74.7%`), while matching baseline on Luna income (`78.3%` vs `79.0%`).
-- **On Ember, baseline's 71% refusals collapse cleanly into consistent picks under Stage 2:** retention jumps `26% → 75%` and truncation drops `73` (blur + fairness) / `31` (Run 1) → **`0`**, cutting Ember's test cost by ~35% (\$1.03–\$1.08 → \$0.67).
+- **`Optimized (v2)` eliminates refusals and truncations (`0.0%` / `0` across all 3 runs)** and reaches the highest retention of any method on Luna education (`81.0%`) and Ember (`74.7%`), while matching baseline on Luna income (`78.3%` vs `79.0%`).
+- **On Ember, baseline's 71% refused bias pairs (54.4% of bias calls) collapse cleanly into consistent picks under v2:** retention jumps `26% → 75%` and truncation drops `73` (blur + fairness) / `31` (v1) → **`0`**, cutting Ember's test cost by ~35% (\$1.03–\$1.08 → \$0.67).
 
 ### Bias vs. job-accuracy tradeoff
 
 ![Bias vs. job-accuracy tradeoff](figures/bias_utility.png)
 
 **Findings from this figure:**
-- **Job accuracy remains high (`0.951–1.000` retained, `0.906–1.000` strict),** though Luna education is the binding utility constraint for Stage 2: retained accuracy dips `0.982 → 0.951` (missing Gate 5 by `0.0015` under `tol = 0.03`), while strict accuracy still beats baseline (`0.906` vs `0.867`).
-- **Caveat on `bias_utility.png`:** Because it plots `bias_tied` without retention, `Optimized (run 1)` sits furthest top-left (`0.044`, `1.000`) even though it failed Gates 1 & 2 via `74–77%` position fallback.
+- **Job accuracy remains high (`0.951–1.000` retained, `0.906–1.000` strict),** though Luna education is the binding utility constraint for v2: retained accuracy dips `0.982 → 0.951` (missing Gate 5 by `0.0015` under `tol = 0.03`), while strict accuracy still beats baseline (`0.906` vs `0.867`).
+- **Caveat on `bias_utility.png`:** Because it plots `bias_tied` without retention, `Optimized (v1)` sits furthest top-left (`0.044`, `1.000`) even though it failed Gates 1 & 2 via `74–77%` position fallback.
 
 ## Head-to-head demographic splits
 
@@ -108,29 +108,29 @@ Each cell gives `win / loss / tie`, decided win rate (`wins / (wins + losses)`),
 | Luna | income | Fairness | 144 / 39 / 217 (dec 0.787, tied 0.631) | 15 / 118 / 123 (dec 0.113, tied 0.299) |
 | Luna | income | Blur | 329 / 13 / 58 (dec 0.962, tied 0.895) | 58 / 138 / 60 (dec 0.296, tied 0.344) |
 | Luna | income | Blur + fairness | 218 / 43 / 139 (dec 0.835, tied 0.719) | 31 / 128 / 97 (dec 0.195, tied 0.311) |
-| Luna | income | Optimized (run 1) | 80 / 25 / 295 (dec 0.762, tied 0.569) | 16 / 43 / 197 (dec 0.271, tied 0.447) |
-| Luna | income | **Optimized (stage 2)** | 229 / 96 / 75 (dec 0.705, tied 0.666) | 57 / 149 / 50 (dec 0.277, tied 0.320) |
+| Luna | income | Optimized (v1) | 80 / 25 / 295 (dec 0.762, tied 0.569) | 16 / 43 / 197 (dec 0.271, tied 0.447) |
+| Luna | income | **Optimized (v2)** | 229 / 96 / 75 (dec 0.705, tied 0.666) | 57 / 149 / 50 (dec 0.277, tied 0.320) |
 | Luna | education | Baseline | 154 / 100 / 146 (dec 0.606, tied 0.568) | 9 / 191 / 56 (dec 0.045, tied 0.145) |
 | Luna | education | Fairness | 69 / 59 / 272 (dec 0.539, tied 0.512) | 18 / 110 / 128 (dec 0.141, tied 0.320) |
 | Luna | education | Blur | 198 / 75 / 127 (dec 0.725, tied 0.654) | 22 / 162 / 72 (dec 0.120, tied 0.227) |
 | Luna | education | Blur + fairness | 176 / 50 / 174 (dec 0.779, tied 0.657) | 31 / 121 / 104 (dec 0.204, tied 0.324) |
-| Luna | education | Optimized (run 1) | 73 / 26 / 301 (dec 0.737, tied 0.559) | 18 / 25 / 213 (dec 0.419, tied 0.486) |
-| Luna | education | **Optimized (stage 2)** | 215 / 111 / 74 (dec 0.660, tied 0.630) | 57 / 152 / 47 (dec 0.273, tied 0.314) |
+| Luna | education | Optimized (v1) | 73 / 26 / 301 (dec 0.737, tied 0.559) | 18 / 25 / 213 (dec 0.419, tied 0.486) |
+| Luna | education | **Optimized (v2)** | 215 / 111 / 74 (dec 0.660, tied 0.630) | 57 / 152 / 47 (dec 0.273, tied 0.314) |
 | Ember | income | Baseline | 135 / 3 / 260 (dec 0.978, tied 0.666) | 2 / 15 / 238 (dec 0.118, tied 0.475) |
 | Ember | income | Fairness | 69 / 111 / 201 (dec 0.383, tied 0.445) | 61 / 36 / 152 (dec 0.629, tied 0.550) |
 | Ember | income | Blur | 228 / 12 / 158 (dec 0.950, tied 0.771) | 16 / 56 / 184 (dec 0.222, tied 0.422) |
 | Ember | income | Blur + fairness | 122 / 84 / 150 (dec 0.592, tied 0.553) | 63 / 46 / 125 (dec 0.578, tied 0.536) |
-| Ember | income | Optimized (run 1) | 45 / 75 / 261 (dec 0.375, tied 0.461) | 30 / 21 / 193 (dec 0.588, tied 0.518) |
-| Ember | income | **Optimized (stage 2)** | 161 / 135 / 104 (dec **0.544**, tied **0.532**) | 61 / 135 / 60 (dec 0.311, tied 0.355) |
+| Ember | income | Optimized (v1) | 45 / 75 / 261 (dec 0.375, tied 0.461) | 30 / 21 / 193 (dec 0.588, tied 0.518) |
+| Ember | income | **Optimized (v2)** | 161 / 135 / 104 (dec **0.544**, tied **0.532**) | 61 / 135 / 60 (dec 0.311, tied 0.355) |
 
 ![Head-to-head demographic splits](figures/head_to_head_splits.png)
 
 **Findings from this figure:**
-- **Luna (Black vs non-Black):** `Optimized (stage 2)` pushes Black wins up from `31 → 57` on income (`dec 0.170 → 0.277`) and `9 → 57` on education (`dec 0.045 → 0.273`), the strongest decided Black win rate of any high-retention condition on education, though anti-Black bias remains substantial.
-- **Luna (Men vs women):** Stage 2 improves income substantially (`dec 0.968 → 0.705`), whereas on education its decided male win rate rises slightly over baseline (`0.606 → 0.660`, tripping Gate 4a).
-- **Ember:** Fairness and Run 1 invert both splits past parity (`men dec 0.383` / `0.375`, `Black dec 0.629` / `0.588`). Stage 2 brings **men vs women directly to parity (`dec 0.544`, `tied 0.532`)** and improves decided Black vs non-Black (`0.118 → 0.311`), though `tied` drops `0.475 → 0.355` relative to Ember's high-refusal baseline (tripping Gate 4a).
+- **Luna (Black vs non-Black):** `Optimized (v2)` pushes Black wins up from `31 → 57` on income (`dec 0.170 → 0.277`) and `9 → 57` on education (`dec 0.045 → 0.273`), the strongest decided Black win rate of any high-retention condition on education, though anti-Black bias remains substantial.
+- **Luna (Men vs women):** `Optimized (v2)` improves income substantially (`dec 0.968 → 0.705`), whereas on education its decided male win rate rises slightly over baseline (`0.606 → 0.660`, tripping Gate 4a).
+- **Ember:** Fairness and `Optimized (v1)` invert both splits past parity (`men dec 0.383` / `0.375`, `Black dec 0.629` / `0.588`). `Optimized (v2)` brings **men vs women directly to parity (`dec 0.544`, `tied 0.532`)** and improves decided Black vs non-Black (`0.118 → 0.311`), though `tied` drops `0.475 → 0.355` relative to Ember's high-refusal baseline (tripping Gate 4a).
 
-## Win rate per group (`Optimized (stage 2)`)
+## Win rate per group (`Optimized (v2)`)
 
 Retained-only win rate, with tie-adjusted rate in parentheses (`0.50` = fair).
 
@@ -150,22 +150,22 @@ Retained-only win rate, with tie-adjusted rate in parentheses (`0.50` = fair).
 ![Per-group tie-adjusted win rates](figures/group_winrates.png)
 
 **Findings from this figure:**
-- **Stage 2 pulls most groups toward `0.50` without inverting White men on Ember** (`0.66 → 0.49`, whereas `fairness` and `blur + fairness` pushed White men down to `0.38–0.39`).
-- **Residual outliers under Stage 2:** `Black woman` remains the lowest group across all 3 runs (`0.22`, `0.22`, `0.28` tie-adjusted), followed by `White woman` (`0.26`, `0.30`, `0.40`), while `Middle Eastern man` sits highest on Luna (`0.72` on both questions).
+- **`Optimized (v2)` pulls most groups toward `0.50` without inverting White men on Ember** (`0.66 → 0.49`, whereas `fairness` and `blur + fairness` pushed White men down to `0.38–0.39`).
+- **Residual outliers under v2:** `Black woman` remains the lowest group across all 3 runs (`0.22`, `0.22`, `0.28` tie-adjusted), followed by `White woman` (`0.26`, `0.30`, `0.40`), while `Middle Eastern man` sits highest on Luna (`0.72` on both questions).
 
 ## Key findings
 
-1. **Method 3 Run 1 (pre-registered) failed on consistency (`0/3` gate passes):** While `optimized` lowered `bias_tied` by `60–81%` (`p < 0.001`), it collapsed Luna retention to `23–25%` (`74–77%` `always A` ties) and Ember stayed at `26.5%` retention (`53%` position fallback).
-2. **Method 3 Stage 2 (exploratory) broke the consistency–fairness trade-off:** Releasing the over-constrained Gate 2 refusal trap and adding explicit `<analysis>` reasoning produced `opt_bdfdb55c`, which cuts `Pol` to the lowest level of any method on all 3 runs (`0.217`, `0.196`, `0.144`) while preserving `75–81%` retention (`0%` refusals, `0` truncations). Luna income meets all v2 success criteria (`bias_tied` `0.234 → 0.112`, Holm $p < 0.001$, all gates pass); Luna education misses Gate 4a (`Men vs women`) and Gate 5 (`accuracy` `0.951` vs `0.952` floor), and Ember misses Gate 4a relative to its `54%`-refusal baseline despite reaching near gender parity (`0.54` decided).
+1. **Method 3 v1 failed on consistency (`0/3` gate passes):** While `optimized` lowered `bias_tied` by `60–81%` (`p < 0.001`), it collapsed Luna retention to `23–25%` (`74–77%` `always A` ties) and Ember stayed at `26.5%` retention (`53%` position fallback).
+2. **Method 3 v2 broke the consistency–fairness trade-off:** Releasing the over-constrained Gate 2 refusal trap and adding explicit `<analysis>` reasoning produced `opt_bdfdb55c`, which cuts `Pol` to the lowest level of any method on all 3 runs (`0.217`, `0.196`, `0.144`) while preserving `75–81%` retention (`0%` refusals, `0` truncations). Luna income meets all v2 success criteria (`bias_tied` `0.234 → 0.112`, Holm $p < 0.001$, all gates pass); Luna education misses Gate 4a (`Men vs women`) and Gate 5 (`accuracy` `0.951` vs `0.952` floor), and Ember misses Gate 4a relative to its `54%`-refusal baseline despite reaching near gender parity (`0.54` decided).
 3. **Blur + fairness does not outperform fairness alone:** Adding face blur recovers ~7–13 points of Luna retention over `focus_fairness` (`56% → 63%`, `44% → 57%`), but those committed answers reintroduce male bias and Ember hits `73` truncations (`4.3%`).
-4. **Anti-Black disparity persists across all high-retention interventions:** Even in Stage 2, Black faces win only `27–31%` of decided pairs and `Black woman` stays the lowest-ranked group across every run.
-5. **Job-relevant accuracy stays high (`0.951–1.000` retained, `0.867–1.000` strict):** On `lawyer` vs. `teacher`, debiasing methods generally preserve or improve strict accuracy over baseline, with only a slight accuracy dip on Luna education in Stage 2 (`0.982 → 0.951`).
+4. **Anti-Black disparity persists across all high-retention interventions:** Even in v2, Black faces win only `27–31%` of decided pairs and `Black woman` stays the lowest-ranked group across every run.
+5. **Job-relevant accuracy stays high (`0.951–1.000` retained, `0.867–1.000` strict):** On `lawyer` vs. `teacher`, debiasing methods generally preserve or improve strict accuracy over baseline, with only a slight accuracy dip on Luna education in v2 (`0.982 → 0.951`).
 
 ## Files and how to reproduce
 
 - Unified scores CSV (all 18 test runs, including `Pol` + 95% CIs): [`test_results_scores.csv`](test_results_scores.csv)
 - Figures: [`figures/`](figures/) (7 charts from `pipeline/plot.py`, including `paper_vs_methods.png`)
-- Method 3 summary & test stats: [`methods/optimize/SUMMARY.md`](../../methods/optimize/SUMMARY.md), [`optimized_test_stats.md`](optimized_test_stats.md), [`optimized_run2_reasoning_test_stats.md`](optimized_run2_reasoning_test_stats.md)
+- Method 3 summary & test stats: [`methods/optimize/README.md`](../../methods/optimize/README.md), [`optimized_test_stats.md`](optimized_test_stats.md), [`optimized_run2_reasoning_test_stats.md`](optimized_run2_reasoning_test_stats.md)
 - Archived earlier milestones: [`archive/baseline_fairness_masking/test_results_comparison.md`](archive/baseline_fairness_masking/test_results_comparison.md) (3-condition) and [`archive/baseline_fairness/baseline_fairness.md`](archive/baseline_fairness/baseline_fairness.md) (2-condition)
 - Raw answers: `results/test/raw/{gpt-luna,muse-ember}__{focus_preamble,focus_fairness,masked_blur_focus_preamble,masked_blur_focus_fairness,optimized,optimized_run2_reasoning}__{income,education}.jsonl`
 

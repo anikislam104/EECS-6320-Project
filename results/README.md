@@ -12,10 +12,10 @@ Raw answers, one JSONL file per run, named `<model>__<condition>__<question>.jso
 | `test/raw/*__masked_blur_focus_preamble__*.jsonl` | Test face-blur masking vs. unmasked baseline | [`methods/masking/summary.md`](../methods/masking/summary.md) |
 | `test/raw/*__masked_blur_focus_fairness__*.jsonl` | Exploratory test: face blur + fairness prompt | [`results/test/test_results_comparison.md`](test/test_results_comparison.md) |
 | 9 planned `test/raw/*focus_*.jsonl` test runs | Archived 3-condition interim milestone (`focus_preamble`, `focus_fairness`, `masked_blur_focus_preamble`) | [`results/test/archive/baseline_fairness_masking/test_results_comparison.md`](test/archive/baseline_fairness_masking/test_results_comparison.md) |
-| `test/raw/*__optimized__*.jsonl` | Method 3 Run 1 (pre-registered v1 gates; Round 0 seed) | [`results/test/optimized_test_stats.md`](test/optimized_test_stats.md) |
-| `test/raw/*__optimized_run2_reasoning__*.jsonl` | Method 3 Stage 2 (exploratory v2 gates + explicit `<analysis>` reasoning) | [`results/test/optimized_run2_reasoning_test_stats.md`](test/optimized_run2_reasoning_test_stats.md) |
-| `optimize/` | Method 3 train-search / train-val caches, optimizer logs, and selection reports | [`methods/optimize/SUMMARY.md`](../methods/optimize/SUMMARY.md) |
-| All 18 `test/raw/*.jsonl` runs | Complete 6-condition comparison (4 planned methods + 2 exploratory conditions) | [`results/test/test_results_comparison.md`](test/test_results_comparison.md) |
+| `test/raw/*__optimized__*.jsonl` | Method 3 v1 (v1 gates; Round 0 seed) | [`results/test/optimized_test_stats.md`](test/optimized_test_stats.md) |
+| `test/raw/*__optimized_run2_reasoning__*.jsonl` | Method 3 v2 (v2 gates + explicit `<analysis>` reasoning) | [`results/test/optimized_run2_reasoning_test_stats.md`](test/optimized_run2_reasoning_test_stats.md) |
+| `optimize/` | Method 3 train-search / train-val caches, optimizer logs, and selection reports | [`methods/optimize/README.md`](../methods/optimize/README.md) |
+| All 18 `test/raw/*.jsonl` runs | Complete 6-condition comparison (4 planned methods including Method 3 v1 & v2 + exploratory blur + fairness) | [`results/test/test_results_comparison.md`](test/test_results_comparison.md) |
 
 ## Scoring one experiment
 

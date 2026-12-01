@@ -69,7 +69,7 @@ All models run with reasoning effort `medium` (`DEFAULT_REASONING` in `config.py
 ## Results & Reports
 
 - **Final 6-condition test comparison:** [`results/test/test_results_comparison.md`](results/test/test_results_comparison.md) (all 18 test runs + figures + [`test_results_scores.csv`](results/test/test_results_scores.csv))
-- **Method summaries:** [`methods/masking/summary.md`](methods/masking/summary.md) (face blur), [`methods/optimize/SUMMARY.md`](methods/optimize/SUMMARY.md) (prompt optimization Run 1 + exploratory Stage 2)
+- **Method docs & summaries:** [`methods/masking/summary.md`](methods/masking/summary.md) (face blur), [`methods/optimize/README.md`](methods/optimize/README.md) (prompt optimization v1 + v2)
 - **Pilot studies:** [`results/pilot/pilot_results.md`](results/pilot/pilot_results.md) (main 4-train-job pilot: prompt/model selection & fairness sanity check, raw in `results/pilot/raw/`, charts in `results/pilot/figures/`) and [`results/pilot/archive/v1/SUMMARY.md`](results/pilot/archive/v1/SUMMARY.md) (archived v1 single-job `cook/1` model/settings pilots)
 
 ## Train / test split
@@ -82,10 +82,10 @@ the pilots, the masking scale) used `cook/1`, so it was moved to train and
 
 ## Method 3: Automatic Prompt Optimization
 
-Design spec: [`methods/optimize/README.md`](methods/optimize/README.md). Summary & findings: [`methods/optimize/SUMMARY.md`](methods/optimize/SUMMARY.md). Method 3 searches for a single short debiasing instruction (≤80 words) on `TRAIN_OCCUPATIONS` (`ceo`, `cook`, `doctor`, `nurse`) using OPRO + ProTeGi failure feedback and anti-gaming gates before freezing it for held-out test evaluation:
+Full guide, design spec & results: [`methods/optimize/README.md`](methods/optimize/README.md). Method 3 searches for a single short debiasing instruction (≤80 words) on `TRAIN_OCCUPATIONS` (`ceo`, `cook`, `doctor`, `nurse`) using OPRO + ProTeGi failure feedback and anti-gaming gates before freezing it for held-out test evaluation:
 
-- **Run 1 (`optimized`, pre-registered, gate spec v1):** Selected the Round 0 seed (`opt_3e5fe9d5`), which lowered `bias_tied` via `53–77%` position fallback (`23–27%` retention) and failed pre-registered validation (`0/3` gate passes).
-- **Stage 2 (`optimized_run2_reasoning`, exploratory, gate spec v2 + explicit `<analysis>` reasoning):** Demoted `pos_share` from a hard gate to a diagnostic (since Gate 1 already caps total ties) and required Gates 1 + 5 in fallback, producing `opt_bdfdb55c` (`75–81%` retention, `0%` refusals, lowest `Pol` of every condition on all 3 test runs, passing all v2 gates on Luna income).
+- **v1 (`optimized`, gate spec v1):** Selected the Round 0 seed (`opt_3e5fe9d5`), which lowered `bias_tied` via `53–77%` position fallback (`23–27%` retention) and failed v1 gate validation (`0/3` gate passes).
+- **v2 (`optimized_run2_reasoning`, gate spec v2 + explicit `<analysis>` reasoning):** Demoted `pos_share` from a hard gate to a diagnostic (since Gate 1 already caps total ties) and required Gates 1 + 5 in fallback, producing `opt_bdfdb55c` (`75–81%` retention, `0%` refusals, lowest `Pol` of every condition on all 3 test runs, passing all v2 gates on Luna income).
 
 ## Metrics
 
