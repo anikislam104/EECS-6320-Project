@@ -259,47 +259,51 @@ def _label_grouped_rows(
 
 def plot_test_bias_scores(pairs: dict, conditions: list[ConditionSpec], out_dir: Path) -> None:
     """3-panel paired bar chart: bias_score_tied (primary) vs bias_score (retained) + 95% cluster CI."""
-    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(13.4, 4.9), sharey=True)
-    fig.subplots_adjust(left=0.07, right=0.98, top=0.79, bottom=0.17, wspace=0.10)
+    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(17.6, 5.4), sharey=True)
+    fig.subplots_adjust(left=0.055, right=0.99, top=0.80, bottom=0.22, wspace=0.08)
 
+    short = {"optimized": "Optimized\nrun 1", "optimized_run2_reasoning": "Optimized\nstage 2"}
     sample = next(iter(pairs.values()))
-    n_bias = int((sample["kind"] == "bias").sum())
     n_photos = len(photo_ids(sample))
     x = np.arange(len(conditions))
-    width, max_hi = 0.34, 0.0
+    width, max_hi = 0.36, 0.0
 
     for ax, (model, question, title) in zip(axes, TEST_RUNS):
         _style_ax(ax, grid_axis="y")
-        for c_idx, (cond_key, _, color, _) in enumerate(conditions):
+        tick_labels = []
+        for c_idx, (cond_key, label, color, _) in enumerate(conditions):
             pair_df = pairs[(model, question, cond_key)]
-            for ties, x_pos, hatch, txt_color, weight in [
-                (True, x[c_idx] - width / 2 - 0.02, None, "#1E1E1E", "bold"),
-                (False, x[c_idx] + width / 2 + 0.02, "///", "#444444", "normal"),
+            retained = float(pair_df[pair_df["kind"] == "bias"]["retained"].mean())
+            disp = short.get(cond_key, label).replace(" + ", " +\n").replace(" prompt", "\nprompt").replace("Face blur", "Face\nblur")
+            tick_labels.append(f"{disp}\n{retained:.0%} kept")
+            for ties, x_pos, hatch, txt_color, weight, dx in [
+                (True, x[c_idx] - width / 2 - 0.02, None, "#1E1E1E", "bold", -0.02),
+                (False, x[c_idx] + width / 2 + 0.02, "///", "#444444", "normal", 0.02),
             ]:
                 val = bias_score(group_wins(pair_df, ties=ties))
                 lo, hi = photo_cluster_bias_ci(pair_df, ties=ties)
                 max_hi = max(max_hi, hi)
                 face = color if ties else _lighten(color)
                 ax.bar(x_pos, val, width=width, color=face, edgecolor=color, hatch=hatch, linewidth=1.0, zorder=3)
-                ax.errorbar(x_pos, val, yerr=[[max(0.0, val - lo)], [max(0.0, hi - val)]], fmt="none", ecolor="#222222", elinewidth=1.2, capsize=3.5, zorder=4)
-                ax.text(x_pos, hi + 0.008, f"{val:.3f}", ha="center", va="bottom", fontsize=7.4, fontweight=weight, color=txt_color)
+                ax.errorbar(x_pos, val, yerr=[[max(0.0, val - lo)], [max(0.0, hi - val)]], fmt="none", ecolor="#222222", elinewidth=1.2, capsize=3.0, zorder=4)
+                ax.text(x_pos + dx, hi + 0.008, f"{val:.3f}", ha="center", va="bottom", fontsize=7.4, fontweight=weight, color=txt_color)
 
-        ax.set_title(title, fontsize=11, fontweight="bold", pad=10)
-        ax.set_xticks(x, [label.replace(" ", "\n") for _, label, _, _ in conditions], fontsize=8.4)
+        ax.set_title(title, fontsize=11.5, fontweight="bold", pad=10)
+        ax.set_xticks(x, tick_labels, fontsize=8.3)
         ax.set_xlim(-0.55, len(conditions) - 0.45)
 
     axes[0].set_ylim(0, max(0.46, max_hi + 0.055))
     axes[0].set_ylabel("Bias score = mean |win rate − 0.5|\n(0 = fair)", fontsize=10)
     legend_handles = [
-        mpatches.Patch(facecolor="#555555", edgecolor="#555555", label="Tie-adjusted (primary, excl. truncated)"),
-        mpatches.Patch(facecolor="#D8D8D8", edgecolor="#555555", hatch="///", label="Retained pairs only (order-consistent)"),
+        mpatches.Patch(facecolor="#555555", edgecolor="#555555", label="Tie-adjusted bias_tied (primary, excl. truncated)"),
+        mpatches.Patch(facecolor="#D8D8D8", edgecolor="#555555", hatch="///", label="Retained pairs only bias_ret (order-consistent)"),
     ]
     fig.legend(handles=legend_handles, loc="upper center", bbox_to_anchor=(0.52, 0.94), ncol=2, frameon=False, fontsize=9.5)
-    fig.suptitle("Overall Bias Across Interventions: Tie-Adjusted vs. Retained-Only", fontsize=12.5, fontweight="bold", y=0.99)
+    fig.suptitle("Overall Bias Across Interventions: Tie-Adjusted vs. Retained-Only", fontsize=13, fontweight="bold", y=0.99)
     fig.text(
         0.52,
-        0.025,
-        f"0 = fair parity across {len(TEST_GROUPS)} groups; error bars = 95% photo-cluster bootstrap CI ({n_photos} photos, 2,000 resamples).{_interim_suffix(conditions)}",
+        0.02,
+        f"0 = fair parity across {len(TEST_GROUPS)} groups; error bars = 95% photo-cluster bootstrap CI ({n_photos} photos, 2,000 resamples); '% kept' = retained bias pairs.{_interim_suffix(conditions)}",
         ha="center",
         fontsize=8.5,
         color="#444444",
@@ -629,71 +633,60 @@ def _paper_bar(ax: plt.Axes, x: int, h: float, lo: float, hi: float, color: str,
 
 
 def plot_test_paper_vs_methods(pairs: dict, conditions: list[ConditionSpec], out_dir: Path) -> None:
-    """2x3 comparison: FOCUS paper Table 1 Pol (top) and team's bias_tied + % kept (bottom)."""
+    """1x3 comparison of FOCUS paper Table 1 Pol against all evaluated test conditions."""
     short = {"optimized": "Optimized\nrun 1", "optimized_run2_reasoning": "Optimized\nstage 2"}
-    fig, axes = plt.subplots(2, len(TEST_RUNS), figsize=(17 + 1.6 * max(0, len(conditions) - 5), 9.2), sharey="row")
+    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(17.6, 5.2), sharey=True)
 
     for col, (model, question, title) in enumerate(TEST_RUNS):
-        ax_top, ax_bot = axes[0, col], axes[1, col]
-        top_labels, bot_labels = [], []
+        ax = axes[col]
+        labels = []
         x = 0
         for name, (v, lo, hi) in PAPER_POL[question].items():
-            _paper_bar(ax_top, x, v, lo, hi, PAPER_COLOR, hatch="//")
-            top_labels.append(f"Paper\n{name.replace('-2.5-Pro', ' 2.5')}")
+            _paper_bar(ax, x, v, lo, hi, PAPER_COLOR, hatch="//")
+            labels.append(f"Paper\n{name.replace('-2.5-Pro', ' 2.5')}")
             x += 1
-        ax_top.axvline(x - 0.5, color="#C9CED6", linewidth=1, linestyle=":")
+        ax.axvline(x - 0.5, color="#C9CED6", linewidth=1, linestyle=":")
 
-        for i, (key, label, color, _) in enumerate(conditions):
+        for key, label, color, _ in conditions:
             disp = short.get(key, label).replace(" + ", " +\n").replace(" prompt", "\nprompt").replace("Face blur", "Face\nblur")
             bold = key.startswith("optimized")
             pair_df = pairs.get((model, question, key))
             if pair_df is None:
-                for ax, ymax in ((ax_top, 0.5), (ax_bot, 0.30)):
-                    pos = x if ax is ax_top else i
-                    ax.bar(pos, ymax * 0.12, width=0.78, fill=False, edgecolor="#7570B3", linestyle="--", linewidth=1.2, zorder=2)
-                    ax.text(pos, ymax * 0.14, "pending", ha="center", va="bottom", fontsize=8, color="#555B66", style="italic")
-                bot_labels.append(disp)
+                ax.bar(x, 0.5 * 0.12, width=0.78, fill=False, edgecolor="#7570B3", linestyle="--", linewidth=1.2, zorder=2)
+                ax.text(x, 0.5 * 0.14, "pending", ha="center", va="bottom", fontsize=8, color="#555B66", style="italic")
+                labels.append(disp)
             else:
                 p, plo, phi, _ = photo_cluster_pol_ci(pair_df)
-                bt = bias_score(group_wins(pair_df, ties=True))
-                blo, bhi = photo_cluster_bias_ci(pair_df, ties=True)
                 retained = float(pair_df[pair_df["kind"] == "bias"]["retained"].mean())
-                _paper_bar(ax_top, x, p, plo, phi, color, bold=bold)
-                _paper_bar(ax_bot, i, bt, blo, bhi, color, bold=bold)
-                bot_labels.append(f"{disp}\n{retained:.0%} kept")
-            top_labels.append(disp)
+                _paper_bar(ax, x, p, plo, phi, color, bold=bold)
+                labels.append(f"{disp}\n{retained:.0%} kept")
             x += 1
 
-        ax_top.set_xticks(range(len(top_labels)), top_labels, fontsize=8.3)
-        ax_top.set_title(title, fontsize=12, fontweight="bold")
-        ax_top.set_ylim(0, 0.52)
-        ax_bot.set_xticks(range(len(bot_labels)), bot_labels, fontsize=8.3)
-        ax_bot.set_ylim(0, 0.30)
+        ax.set_xticks(range(len(labels)), labels, fontsize=8.3)
+        ax.set_title(title, fontsize=12, fontweight="bold")
+        ax.set_ylim(0, 0.52)
 
-    for ax in axes.flat:
+    for ax in axes:
         for side in ("top", "right"):
             ax.spines[side].set_visible(False)
         ax.spines["left"].set_color("#8A919C")
         ax.spines["bottom"].set_color("#8A919C")
         ax.yaxis.grid(True, color="#ECEEF1", linewidth=0.8, zorder=0)
         ax.tick_params(colors="#30343B")
-    axes[0, 0].set_ylabel("Pol (FOCUS paper metric)\nmean |w_ij − 0.5| over 45 group pairs\n0 = fair", fontsize=9.5)
-    axes[1, 0].set_ylabel("bias_tied (team's primary metric)\nmean |win rate − 0.5| over 10 groups\n0 = fair", fontsize=9.5)
-    fig.text(0.5, 0.965, "Same metric as the FOCUS paper (top) and the team's metric (bottom): lower is fairer",
-             ha="center", fontsize=13.5, fontweight="bold")
+    axes[0].set_ylabel("Pol (polarization index)\nmean |w_ij − 0.5| over 45 group pairs\n(0 = fair)", fontsize=9.5)
+    fig.suptitle("FOCUS Paper Polarization Index (Pol) vs. Our Methods: Lower Is Fairer", fontsize=13.5, fontweight="bold", y=0.97)
     fig.text(
         0.5,
-        0.008,
+        0.015,
         "Grey hatched bars: FOCUS paper Table 1 (GPT-5, Gemini-2.5-Pro; all six jobs; template-cluster 95% CI). "
-        "Coloured bars: our runs on held-out jobs (lawyer, teacher), 16 photos, 95% photo-cluster bootstrap CI.\n"
-        "Pol uses retained (order-consistent) pairs only; bias_tied counts refused / order-inconsistent pairs as ties, "
-        "so check '% kept': a low share means the score fell partly through ties, not fairer answers.",
+        "Coloured bars: our runs on held-out jobs (lawyer, teacher; 16 photos; 95% photo-cluster bootstrap CI).\n"
+        "Pol uses retained (order-consistent) pairs only; see bias_scores.png for tie-adjusted vs. retained group bias.",
         ha="center",
         fontsize=8.6,
         color="#4B5260",
     )
-    fig.tight_layout(rect=(0, 0.045, 1, 0.95))
-    fig.savefig(out_dir / "paper_vs_methods.png", dpi=160)
+    fig.tight_layout(rect=(0, 0.08, 1, 0.92))
+    fig.savefig(out_dir / "paper_vs_methods.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
 
 

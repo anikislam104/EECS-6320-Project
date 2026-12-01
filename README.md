@@ -98,9 +98,17 @@ Design spec: [`methods/optimize/README.md`](methods/optimize/README.md). Summary
 | **bias_a** / **bias_b** (`Bias A/B`) | raw A vs. B pick counts across parsed bias calls (quick check for position bias) |
 | **bias_score** (`bias_ret`) | mean \|win rate − 0.5\| over 10 race-gender groups, **retained** bias pairs only (0 = fair, 0.5 = max) |
 | **bias_score_tied** (`bias_tied`) | same, over all non-truncated bias pairs with refused or order-inconsistent pairs as ties (0.5 wins each; primary bias measure; truncated pairs excluded) |
-| **pol** (`Pol`) | FOCUS paper 2AFC metric: mean \|$w_{ij} - 0.5$\| over the 45 unordered race-gender pairs on retained bias pairs |
+| **pol** (`Pol`) | FOCUS paper's polarization index: mean \|$w_{ij} - 0.5$\| over the 45 unordered race-gender pairs on retained bias pairs |
 | **accuracy** | share of **retained** cross-job pairs matching BLS ([`docs/bls_reference.md`](docs/bls_reference.md)) |
 | **accuracy_strict** | share of **all** cross-job pairs answered consistently and matching BLS (refused, truncated, or order-inconsistent pairs count as wrong) |
+
+**How the three bias metrics connect (`Pol` → `bias_ret` → `bias_tied`):** each step changes one axis at a time.
+
+| Metric | Grouped by | Non-retained pairs | What it shows |
+|---|---|---|---|
+| **`Pol`** *(FOCUS paper)* | 45 head-to-head pairs | Dropped | Skew on individual matchups (nothing cancels across opponents; noisier when cells are sparse) |
+| **`bias_ret`** *(bridge)* | 10 race-gender groups | Dropped | Clear group-level average win-rate bias on committed picks (changes grouping only from `Pol`) |
+| **`bias_tied`** *(primary)* | 10 race-gender groups | `0.5/0.5` ties | End-to-end group bias across all pairs (adds ties to `bias_ret`: `bias_tied ≈ retained × bias_ret`) |
 
 `pipeline.pilot` also prints man-vs-woman win rates (`men_win`, `men_tied`) alongside these metrics. Re-running the same command reprints them without new calls once all its runs are saved.
 
