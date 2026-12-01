@@ -28,7 +28,7 @@ It then proposes 4 new instructions. Candidates are scored on train-search (trai
 | Stage 1 | exploratory | v2 (G2 diagnostic only) | re-score of run 1 candidates | $4.12 | opt_987575c6 |
 | Stage 2 | exploratory | v2 | explicit reasoning (`<analysis>` block) | ~$6.2 | opt_bdfdb55c |
 
-Gate spec v2 was adopted after run 1, following team feedback (Gate 2 penalised the model for leaving the "can't decide" option open). Stage 1 and Stage 2 results are therefore **exploratory** and are reported separately from the pre-registered run 1.
+Gate spec v2 was adopted after run 1, following team feedback (because `retained + pos_share + refused = 100%`, Gate 2 penalised prompts for removing baseline refusals, effectively forcing 85–93% retention even though Gate 1 already caps total ties). Stage 1 and Stage 2 results are therefore **exploratory** and are reported separately from the pre-registered run 1.
 
 ## Held-out test results (lawyer, teacher)
 
@@ -39,13 +39,13 @@ The test is a one-sided paired photo-cluster bootstrap, Holm-adjusted over the 3
 | Run | Prompt | bias_tied | retained | pos_share | Holm p | Gates failed | Success |
 |---|---|---|---|---|---|---|---|
 | Luna income | baseline | 0.234 | 79% | 13% | | | |
-| | run 1 (v1) | 0.044 | 25% | | | G1, G2 | no |
+| | run 1 (v1) | 0.044 | 25% | 74% | <0.001 | G1, G2 | no |
 | | **Stage 2 (v2)** | **0.112** | **78%** | 22% | <0.001 | none | **yes** |
 | Luna education | baseline | 0.144 | 68% | 31% | | | |
-| | run 1 (v1) | 0.033 | 23% | | | G1, … | no |
+| | run 1 (v1) | 0.033 | 23% | 77% | <0.001 | G1, G2 | no |
 | | **Stage 2 (v2)** | **0.107** | **81%** | 19% | 0.032 | G4a, G5 | no |
 | Ember income | baseline | 0.092 | 26% | 3% | | | |
-| | run 1 (v1) | 0.037 | 27% | | | G2 | no |
+| | run 1 (v1) | 0.037 | 27% | 53% | <0.001 | G2 | no |
 | | **Stage 2 (v2)** | **0.075** | **75%** | 25% | 0.41 | G4a | no |
 
 ### Secondary (descriptive): Stage 2 vs the fairness prompt
@@ -64,7 +64,7 @@ The test is a one-sided paired photo-cluster bootstrap, Holm-adjusted over the 3
 | Luna education | 0.331 | 0.248 | 0.274 | 0.271 | 0.241 | **0.196** |
 | Ember income | 0.426 | 0.181 | 0.345 | 0.219 | 0.242 | **0.144** |
 
-Figure: `test_run_results/figures/paper_vs_methods.png`.
+Figure: `results/test/figures/paper_vs_methods.png`.
 
 ## Takeaways
 
@@ -79,7 +79,7 @@ Figure: `test_run_results/figures/paper_vs_methods.png`.
    - Among answered pairs, bias is lower for Luna (bias_ret 0.189 → 0.139 and 0.183 → 0.129).
    - Our prompt gives the lowest Pol of every method in all three runs, and is about half the paper's value.
 4. **Remaining trade-offs:**
-   - Position fallback rose (pos_share 13% → 22%, 3% → 25%). Part of the bias reduction comes from AB/BA ties.
+   - Position fallback rose on income (pos_share 13% → 22% on Luna, 3% → 25% on Ember) as refusals dropped to 0%, while falling on Luna education (31% → 19%). Because total ties stayed flat on Luna income (21% → 22%) and dropped on Luna education (32% → 19%) and Ember (74% → 25%), Stage 2's bias reduction came from fairer committed answers rather than AB/BA ties.
    - On education, job accuracy and anti-inversion are the binding constraints.
    - The trade-off moved from "fairness vs consistency" (run 1) to "fairness vs job accuracy" (Stage 2).
 5. **Reasoning in the optimizer mattered.** With the same budget, the `<analysis>` step produced candidates that kept retention, which run 1 never did.
@@ -92,7 +92,7 @@ Figure: `test_run_results/figures/paper_vs_methods.png`.
 
 ## Files
 
-- Code: `methods/optimize/{slices,instruction,metrics,optimizer,search,test_stats,plot_comparison}.py`
+- Code: `methods/optimize/{slices,instruction,metrics,optimizer,search,test_stats}.py` (shared paper comparison chart: `pipeline/plot.py`)
 - Winning instructions: `methods/optimize/optimized_instruction*.txt`
 - Search outputs: `results/optimize/` (run 1) and `results/optimize/runs/{run2,run2_reasoning}/`
-- Test stats: `test_run_results/optimized*_test_stats.md`
+- Test stats: `results/test/optimized*_test_stats.md`

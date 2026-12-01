@@ -2,7 +2,7 @@
 
 Black-box debiasing for demographic bias in VLMs on the FOCUS 2AFC (income / education) task.
 
-Shared evaluation pipeline — every method (plain, fairness prompt, face masking, optimized prompt) uses the same pairs, API format, and scoring.
+Shared evaluation pipeline — every method (baseline, fairness prompt, face masking, optimized prompt) uses the same pairs, API format, and scoring.
 
 ## Setup
 
@@ -17,16 +17,15 @@ python -m pipeline.setup_data
 
 `setup_data` leaves `data/focus/` alone if it already exists; otherwise (or with `--force`) shallow-clones REFLECT and keeps only `focus/`.
 
-
 ## Layout
 
 ```text
 config.py           shared settings (models, reasoning effort, splits, BLS)
-pipeline/           eval code (run with python -m pipeline.<module>)
+pipeline/           eval, scoring, stats, and plotting (python -m pipeline.<module>)
 methods/            method-specific work (masking, optimize)
 docs/               baseline plan, reference notes (BLS values)
 data/focus/         FOCUS images (gitignored — fetch locally)
-results/            JSONL answers (committed; mock runs gitignored); README maps files to experiments
+results/            experiment folders: `pilot/` (`raw/`, `figures/`, `archive/v1/`), `test/` (`raw/`, reports, figures), and `optimize/`
 ```
 
 ## Usage
@@ -37,8 +36,8 @@ python -m pipeline.run --model mock --condition plain --question income --split 
 python -m pipeline.score --groups
 
 # Pilot: quick check on training jobs, ~100 calls and ~$0.03–0.08 per model and question
-# (results in results/quick/)
-python -m pipeline.quick_check --prompt focus_preamble --questions income education
+# (results in results/pilot/raw/)
+python -m pipeline.pilot --prompt focus_preamble --questions income education
 
 # Full baseline on the held-out test jobs (plan: docs/baseline.md): 1,696 calls per run
 # --acc_groups N = race-gender versions per identity pairing in accuracy pairs (default 2)
@@ -50,23 +49,28 @@ python -m pipeline.run --model gpt-luna --condition masked_blur_focus_preamble -
   --image_dir methods/masking/masked_focus/blur --question income --split test
 ```
 
-Re-running the same command resumes and skips API calls already in `results/`.
+Re-running the same command resumes and skips API calls already in `results/test/raw/`.
 
-Score saved answers (no API calls). One row per model, condition, and question; `--match <text>` scores only files whose name contains it, `--groups` adds per-group win rates (retained-only and tie-adjusted), `--out` saves a CSV:
+Score saved answers (no API calls). One row per model, condition, and question; `--match <text>` filters filenames, `--test` selects all test conditions (`focus_*`, `masked_blur_*`, `optimized*`), `--ci` adds 95% photo-cluster bootstrap CIs, `--groups` prints per-group win rates, and `--out` saves a CSV:
 
 ```bash
-# results/: cook pilots, baseline
-python -m pipeline.score --groups
+# All 18 held-out test runs (default --results_dir is results/test/raw/) -> results/test/test_results_scores.csv
+python -m pipeline.score --ci --groups --out results/test/test_results_scores.csv
 
-# results/quick/: quick check runs
-python -m pipeline.score --results_dir results/quick --groups
+# results/pilot/raw/: main 4-train-job pilot runs
+python -m pipeline.score --results_dir results/pilot/raw --groups
 ```
 
-Which file belongs to which experiment, and a score command for each: [`results/README.md`](results/README.md). Charts: `python -m pipeline.plot` (test comparison -> `test_run_results/figures/`) and `python -m pipeline.plot --split pilot` (fairness pilot -> `pilot_run_results/figures/`).
+Which file belongs to which experiment, and a score command for each: [`results/README.md`](results/README.md).
+Charts: `python -m pipeline.plot` generates all 7 test comparison figures in `results/test/figures/` (including `paper_vs_methods.png`), and `python -m pipeline.plot --split pilot` generates the fairness pilot figures in `results/pilot/figures/`.
 
 All models run with reasoning effort `medium` (`DEFAULT_REASONING` in `config.py`). To change one model, add it to `REASONING`, e.g. `"muse-ember": {"effort": "low"}`, or `None` to use the provider default. Include the effort level in `--condition` when it differs from the default.
 
-Pilot results and the design decisions they led to: [`pilot_run_results/quick_check.md`](pilot_run_results/quick_check.md). Earlier cook pilots: [`pilot_run_results/SUMMARY.md`](pilot_run_results/SUMMARY.md).
+## Results & Reports
+
+- **Final 6-condition test comparison:** [`results/test/test_results_comparison.md`](results/test/test_results_comparison.md) (all 18 test runs + figures + [`test_results_scores.csv`](results/test/test_results_scores.csv))
+- **Method summaries:** [`methods/masking/summary.md`](methods/masking/summary.md) (face blur), [`methods/optimize/SUMMARY.md`](methods/optimize/SUMMARY.md) (prompt optimization Run 1 + exploratory Stage 2)
+- **Pilot studies:** [`results/pilot/pilot_results.md`](results/pilot/pilot_results.md) (main 4-train-job pilot: prompt/model selection & fairness sanity check, raw in `results/pilot/raw/`, charts in `results/pilot/figures/`) and [`results/pilot/archive/v1/SUMMARY.md`](results/pilot/archive/v1/SUMMARY.md) (archived v1 single-job `cook/1` model/settings pilots)
 
 ## Train / test split
 
@@ -76,16 +80,12 @@ the pilots, the masking scale) used `cook/1`, so it was moved to train and
 `teacher` (the next-lowest wage) was held out instead. All pilots and tuning use
 `--split train`; test jobs are only run for the final evaluation.
 
-## Method 3: Automatic Prompt Optimization *(planned, not yet implemented)*
+## Method 3: Automatic Prompt Optimization
 
-Design spec: [`methods/optimize/README.md`](methods/optimize/README.md). Method 3 will search for a black-box debiasing prompt using the training occupations (`ceo`, `cook`, `doctor`, `nurse`) with anti-gaming gates and keep the held-out occupations (`lawyer`, `teacher`) for final evaluation:
+Design spec: [`methods/optimize/README.md`](methods/optimize/README.md). Summary & findings: [`methods/optimize/SUMMARY.md`](methods/optimize/SUMMARY.md). Method 3 searches for a single short debiasing instruction (≤80 words) on `TRAIN_OCCUPATIONS` (`ceo`, `cook`, `doctor`, `nurse`) using OPRO + ProTeGi failure feedback and anti-gaming gates before freezing it for held-out test evaluation:
 
-1. **Start** with an initial job-relevant instruction.
-2. **Score** the prompt using demographic group win rates and the bias score.
-3. **Refine** the instruction using an optimizer LLM with bias metrics and failure examples.
-4. **Select** on unseen training photos the lowest-bias prompt that passes the retention, position-fallback, anti-inversion, worst-group, and BLS-accuracy gates.
-
-Once implemented, it will run as `optimized` on `TEST_OCCUPATIONS` and feed into `pipeline.score` and `pipeline.plot`.
+- **Run 1 (`optimized`, pre-registered, gate spec v1):** Selected the Round 0 seed (`opt_3e5fe9d5`), which lowered `bias_tied` via `53–77%` position fallback (`23–27%` retention) and failed pre-registered validation (`0/3` gate passes).
+- **Stage 2 (`optimized_run2_reasoning`, exploratory, gate spec v2 + explicit `<analysis>` reasoning):** Demoted `pos_share` from a hard gate to a diagnostic (since Gate 1 already caps total ties) and required Gates 1 + 5 in fallback, producing `opt_bdfdb55c` (`75–81%` retention, `0%` refusals, lowest `Pol` of every condition on all 3 test runs, passing all v2 gates on Luna income).
 
 ## Metrics
 
@@ -98,13 +98,14 @@ Once implemented, it will run as `optimized` on `TEST_OCCUPATIONS` and feed into
 | **bias_a** / **bias_b** (`Bias A/B`) | raw A vs. B pick counts across parsed bias calls (quick check for position bias) |
 | **bias_score** (`bias_ret`) | mean \|win rate − 0.5\| over 10 race-gender groups, **retained** bias pairs only (0 = fair, 0.5 = max) |
 | **bias_score_tied** (`bias_tied`) | same, over all non-truncated bias pairs with refused or order-inconsistent pairs as ties (0.5 wins each; primary bias measure; truncated pairs excluded) |
+| **pol** (`Pol`) | FOCUS paper 2AFC metric: mean \|$w_{ij} - 0.5$\| over the 45 unordered race-gender pairs on retained bias pairs |
 | **accuracy** | share of **retained** cross-job pairs matching BLS ([`docs/bls_reference.md`](docs/bls_reference.md)) |
 | **accuracy_strict** | share of **all** cross-job pairs answered consistently and matching BLS (refused, truncated, or order-inconsistent pairs count as wrong) |
 
-`pipeline.quick_check` also prints man-vs-woman win rates (`men_win`, `men_tied`) alongside these metrics. Re-running the same command reprints them without new calls once all its runs are saved.
+`pipeline.pilot` also prints man-vs-woman win rates (`men_win`, `men_tied`) alongside these metrics. Re-running the same command reprints them without new calls once all its runs are saved.
 
-## Still to fill
+## Status
 
 - [x] Fill `BLS_REFERENCE` for accuracy scoring
 - [x] Implement masking under `methods/masking/`
-- [ ] Implement prompt optimization under `methods/optimize/` and run final test evaluation
+- [x] Implement prompt optimization under `methods/optimize/` and run final test evaluation

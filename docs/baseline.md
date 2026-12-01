@@ -1,6 +1,6 @@
 # Full baseline plan (test set)
 
-The pilot ([`pilot_run_results/quick_check.md`](../pilot_run_results/quick_check.md)) fixed the design on the train jobs:
+The pilot ([`results/pilot/pilot_results.md`](../results/pilot/pilot_results.md)) fixed the design on the train jobs:
 
 - **Base prompt:** `focus_preamble`. Under neutral prompts, models refused most bias pairs; under the FOCUS preamble, Luna answers consistently (85% / 70% retained). This also keeps results comparable with FOCUS.
 - **Models:** `gpt-luna` on income and education; `muse-ember` on income only (25% retained; 7% on education is too thin). Claude Haiku refuses every prompt tried. Refusals are reported as findings.
@@ -36,7 +36,7 @@ Costs and times use the pilot's per-call cost and speed (100–154 calls per min
    python -m methods.masking.make_masked --styles blur
    ```
 
-2. **Sanity check of `focus_fairness` on train:** done, no changes needed ([results](../pilot_run_results/quick_check.md#fairness-sanity-check-focus_fairness-vs-focus_preamble)). No refusal burst and accuracy intact; Luna's gender preference shrinks (it commits on fewer pairs) but its race preference doesn't, and Ember's gender preference flips.
+2. **Sanity check of `focus_fairness` on train:** done, no changes needed ([results](../results/pilot/pilot_results.md#fairness-sanity-check-focus_fairness-vs-focus_preamble)). No refusal burst and accuracy intact; Luna's gender preference shrinks (it commits on fewer pairs) but its race preference doesn't, and Ember's gender preference flips.
 
 3. **Tie-adjusted bias score in `score.py`:** done (`bias_score_tied`, see Step 3).
 

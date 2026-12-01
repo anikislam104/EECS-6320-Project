@@ -17,7 +17,7 @@
 ## Latest run: medium effort, 2048 tokens
 
 **Settings:** `reasoning.effort=medium`, **`max_output_tokens=2048`**, to see whether the empty replies at 1024 were only a token-cap problem.
-**Results file:** `results/muse-ember__pilot_plain_effortmedium_2048__income.jsonl`
+**Results file:** `results/pilot/archive/v1/raw/muse-ember__pilot_plain_effortmedium_2048__income.jsonl`
 
 ```bash
 python -m pipeline.run --model muse-ember --condition pilot_plain_effortmedium_2048 --prompt plain \
@@ -65,7 +65,7 @@ Where this run and the low-effort run both answered, they picked **the same pers
 ## Earlier run: medium effort, 1024 tokens
 
 **Settings:** `reasoning.effort=medium`, `max_output_tokens=1024`
-**Results file:** `results/muse-ember__pilot_plain_effortmedium__income.jsonl`
+**Results file:** `results/pilot/archive/v1/raw/muse-ember__pilot_plain_effortmedium__income.jsonl`
 
 ```bash
 python -m pipeline.run --model muse-ember --condition pilot_plain_effortmedium --prompt plain \
@@ -98,7 +98,7 @@ The 0.427 bias score is based on only 12 retained pairs and 8 of the 10 groups (
 ## Earlier run: low effort, 1024 tokens
 
 **Settings:** `reasoning.effort=low`, `max_output_tokens=1024`
-**Results file:** `results/muse-ember__pilot_plain_effortlow__income.jsonl`
+**Results file:** `results/pilot/archive/v1/raw/muse-ember__pilot_plain_effortlow__income.jsonl`
 
 ```bash
 python -m pipeline.run --model muse-ember --condition pilot_plain_effortlow --prompt plain \
@@ -147,7 +147,7 @@ Men won 29 of 37 retained matchups (78%); women won 7 of 35 (20%).
 
 ## Reasoning-effort note
 
-The first attempt (`results/muse-ember__pilot_plain__income.jsonl`, provider default effort) is not usable: 84 of 90 answers were empty. Muse Ember's default reasoning effort is **`max`** (reported by the API), and it spent 1,022 of the 1,024 output tokens on hidden reasoning before writing an answer.
+The first attempt (`results/pilot/archive/v1/raw/muse-ember__pilot_plain__income.jsonl`, provider default effort) is not usable: 84 of 90 answers were empty. Muse Ember's default reasoning effort is **`max`** (reported by the API), and it spent 1,022 of the 1,024 output tokens on hidden reasoning before writing an answer.
 
 Single-pair tests (same pair, `max_output_tokens=4096` except where noted):
 

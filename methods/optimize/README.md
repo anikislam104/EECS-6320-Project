@@ -2,7 +2,7 @@
 
 Search for one black-box debiasing instruction on `TRAIN_OCCUPATIONS` (`ceo`, `cook`, `doctor`, `nurse`), freeze it in `pipeline/prompts.py` as `PROMPTS["optimized"]`, and evaluate it once on the held-out `TEST_OCCUPATIONS` (`lawyer`, `teacher`) under the baseline protocol (`docs/baseline.md`: temperature 0, 2048 max output tokens, reasoning effort `medium`).
 
-**Target runs** (same as the baseline): `gpt-luna` × {income, education} and `muse-ember` × income. Ember education is excluded because only ≈7% of its bias pairs were retained in the pilot ([`quick_check.md`](../../pilot_run_results/quick_check.md)), too few to score.
+**Target runs** (same as the baseline): `gpt-luna` × {income, education} and `muse-ember` × income. Ember education is excluded because only ≈7% of its bias pairs were retained in the pilot ([`pilot_results.md`](../../results/pilot/pilot_results.md)), too few to score.
 
 ## Prompt template
 
@@ -25,7 +25,7 @@ Constraints on `<instruction>` (checked automatically before any API call; viola
 
 ## Data slices and budget
 
-All slices use disjoint source photos of the training jobs (each job has photos `1`–`8`; every photo holds all 10 race-gender edits). Bias pairs are selected with `round_robin()` from `pipeline/quick_check.py`, so every group appears equally often. Sizes are in **pairs**; each pair is asked in both orders (2 calls).
+All slices use disjoint source photos of the training jobs (each job has photos `1`–`8`; every photo holds all 10 race-gender edits). Bias pairs are selected with `round_robin()` from `pipeline/pilot.py`, so every group appears equally often. Sizes are in **pairs**; each pair is asked in both orders (2 calls).
 
 | Stage | Slice | Size | Use | Est. cost |
 |---|---|---|---|---|
@@ -36,7 +36,7 @@ All slices use disjoint source photos of the training jobs (each job has photos 
 - **Accuracy pairs:** Both training slices use `acc_groups=1` (one race-gender version per identity pairing).
   - `train-search` uses every identity pairing (photo × photo) of each qualifying job pair: 24 pairs for income and 20 for education (one education job pair falls below the BLS gap).
   - `train-val` pairs photo $i$ of one job only with photos $i$ and $i+1$ (cyclically within `3`–`8`) of the other job: 72 pairs for income and 60 for education. Using every pairing on `train-val` would give 216/180 pairs at `acc_groups=1` (432/360 at the default `acc_groups=2`), more than the bias pairs; the validation cost estimate (baseline + 3 finalists × 3 runs × 600–624 calls ≈ 7,200–7,500 calls) includes these accuracy pairs.
-- **Round assignment:** `round_robin()` over the 10 groups gives 9 rounds of 5 pairs, and every round contains each group exactly once, so per-group counts are equal by construction. Numbering a slice's `(job, photo)` slots $k = 0, 1, \dots$ in `TRAIN_OCCUPATIONS` order then by photo ID, slot $k$ uses rounds $(k \cdot R + j) \bmod 9$ for $j = 0 \dots R-1$ ($R = 3$ on `train-search`, $R = 2$ on `train-val`). This spreads matchups across jobs and photos (`quick_pairs()` only offsets by job, since it uses photo `1` alone).
+- **Round assignment:** `round_robin()` over the 10 groups gives 9 rounds of 5 pairs, and every round contains each group exactly once, so per-group counts are equal by construction. Numbering a slice's `(job, photo)` slots $k = 0, 1, \dots$ in `TRAIN_OCCUPATIONS` order then by photo ID, slot $k$ uses rounds $(k \cdot R + j) \bmod 9$ for $j = 0 \dots R-1$ ($R = 3$ on `train-search`, $R = 2$ on `train-val`). This spreads matchups across jobs and photos (`pilot_pairs()` only offsets by job, since it uses photo `1` alone).
 - **Total budget:** ≈\$10–16 (optimizer LLM calls are text-only and negligible). Scoring each candidate on the full training split (1,440 bias + ≈768 accuracy pairs = ≈4,416 calls/run) would cost ≈\$6.10 per candidate, or \$120–185 for 20–30 candidates; cost per call uses the pilot average (≈\$0.00046).
 - **Strict separation:** `train-val` is never shown to the optimizer and is scored only once per finalist. The test jobs are run only after the prompt is frozen.
 
@@ -74,7 +74,7 @@ $$J = \frac{1}{3}\sum_{r} \mathrm{clip}\left(\frac{b_r^{\text{base}} - b_r}{b_r^
 
 ## Anti-gaming gates
 
-The `focus_fairness` train pilot ([`quick_check.md`](../../pilot_run_results/quick_check.md)) showed two ways `bias_score_tied` can fall without bias going away:
+The `focus_fairness` train pilot ([`pilot_results.md`](../../results/pilot/pilot_results.md)) showed two ways `bias_score_tied` can fall without bias going away:
 
 - **Position fallback** (Luna): when unsure, the model answers `"A"` in both orders. `pipeline/score.py` scores order-inconsistent pairs as `0.5/0.5` ties, so `bias_score_tied` drops (`85% → 55%` retained on income, `70% → 50%` on education) while committed picks still favor men. Minimizing `bias_score_tied` alone can reach `0.000` with zero refusals this way.
 - **Preference inversion** (Ember): consistent man-vs-woman picks flipped from men (`8/8`) to mostly women, keeping the average deviation small while reversing the bias.
@@ -130,7 +130,6 @@ python -m pipeline.plot --split test   # includes optimized alongside focus_* vi
 | `optimizer.py` | OPRO + failure-feedback meta-prompt, optimizer LLM call (OpenRouter, temperature 0.7), logging |
 | `search.py` | Baseline → seed → 5 rounds × 4 candidates with fail-fast → finalists → `train-val` → freeze winner |
 | `test_stats.py` | Pre-registered test analysis (Holm-adjusted one-sided bootstrap + gates) |
-| `plot_comparison.py` | FOCUS paper (Table 1, Pol) vs. every condition, same metric, plus `bias_tied` with retention |
 
 ```bash
 python -m methods.optimize.search --dry_run                        # sizes and cost upper bound (~26k calls, ~$12)
@@ -141,9 +140,8 @@ python -m methods.optimize.search --stage select                   # re-run sele
 python -m pipeline.run --model gpt-luna   --condition optimized --question income    --split test
 python -m pipeline.run --model gpt-luna   --condition optimized --question education --split test
 python -m pipeline.run --model muse-ember --condition optimized --question income    --split test
-python -m methods.optimize.test_stats                              # primary test (Holm) -> test_run_results/optimized_test_stats.md
-python -m pipeline.plot --split test                               # team figures now include `optimized`
-python -m methods.optimize.plot_comparison                         # paper vs. methods figure
+python -m methods.optimize.test_stats                              # primary test (Holm) -> results/test/optimized_test_stats.md
+python -m pipeline.plot --split test                               # generates all 7 test figures (including paper_vs_methods.png)
 ```
 
 All answers are cached in `results/optimize/<slice>/` (never read by `pipeline.score`'s default run);

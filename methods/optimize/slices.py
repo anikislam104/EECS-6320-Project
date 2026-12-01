@@ -25,7 +25,7 @@ from config import (
     TRAIN_OCCUPATIONS,
 )
 from pipeline.data import Pair, load_images, make_accuracy_pairs, make_bias_pairs
-from pipeline.quick_check import round_robin
+from pipeline.pilot import round_robin
 
 SLICES = {
     "train-search": {"photos": ["1", "2"], "rounds": 3},

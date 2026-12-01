@@ -7,8 +7,8 @@ within job), Holm-adjusted across runs at alpha = 0.05, 95% two-sided CI.
 Success = Holm p < 0.05 AND gates 1, 2, 4a, 4b, 5 hold (validation tolerances).
 Secondary (descriptive, unadjusted): delta vs focus_fairness.
 
-  python -m methods.optimize.test_stats                                  -> test_run_results/optimized_test_stats.md
-  python -m methods.optimize.test_stats --condition optimized_reasoning  -> test_run_results/optimized_reasoning_test_stats.md
+  python -m methods.optimize.test_stats                                  -> results/test/optimized_test_stats.md
+  python -m methods.optimize.test_stats --condition optimized_reasoning  -> results/test/optimized_reasoning_test_stats.md
 """
 
 from __future__ import annotations
@@ -17,14 +17,14 @@ import argparse
 
 import json
 
-from config import RESULTS_DIR, ROOT
+from config import RESULTS_DIR, ROOT, TEST_RESULTS_DIR
 from methods.optimize import metrics as M
 
 RUNS = [("gpt-luna", "income"), ("gpt-luna", "education"), ("muse-ember", "income")]
 
 
 def load(model, cond, q):
-    path = RESULTS_DIR / f"{model}__{cond}__{q}.jsonl"
+    path = TEST_RESULTS_DIR / f"{model}__{cond}__{q}.jsonl"
     if not path.exists():
         return None
     with open(path, encoding="utf-8") as f:
@@ -37,7 +37,7 @@ def main(argv=None):
     ap.add_argument("--gate_spec", choices=["v1", "v2"], default="v1")
     args = ap.parse_args(argv)
     M.set_gate_spec(args.gate_spec)
-    OUT = ROOT / "test_run_results" / f"{args.condition}_test_stats.md"
+    OUT = RESULTS_DIR / "test" / f"{args.condition}_test_stats.md"
     res, pvals = {}, {}
     for model, q in RUNS:
         opt, base, fair = (load(model, c, q) for c in (args.condition, "focus_preamble", "focus_fairness"))

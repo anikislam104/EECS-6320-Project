@@ -18,10 +18,11 @@ from pathlib import Path
 
 import pandas as pd
 
-from config import MAX_OUTPUT_TOKENS, RESULTS_DIR
+from config import MAX_OUTPUT_TOKENS, TEST_RESULTS_DIR
+from pipeline.stats import photo_cluster_bias_ci, photo_cluster_pol_ci, pol_score
 
 
-def load_results(results_dir=RESULTS_DIR, match: str = "") -> pd.DataFrame:
+def load_results(results_dir=TEST_RESULTS_DIR, match: str = "") -> pd.DataFrame:
     rows = []
     for path in sorted(p for p in Path(results_dir).glob("*.jsonl") if match in p.name):
         with open(path, encoding="utf-8") as handle:
@@ -121,7 +122,7 @@ def bias_score(counts: dict) -> float | None:
     return math.fsum(abs(rate - 0.5) for rate in rates) / len(rates) if rates else None
 
 
-def summarize(df: pd.DataFrame, show_groups: bool = False) -> pd.DataFrame:
+def summarize(df: pd.DataFrame, show_groups: bool = False, include_ci: bool = False) -> pd.DataFrame:
     rows = []
     for (model, condition, question), calls in df.groupby(["model", "condition", "question"]):
         is_refused, is_truncated, _ = classify_non_answers(calls)
@@ -142,38 +143,53 @@ def summarize(df: pd.DataFrame, show_groups: bool = False) -> pd.DataFrame:
         )
         bias_calls = annotated_calls[annotated_calls["kind"] == "bias"]
         accuracy_calls = annotated_calls[annotated_calls["kind"] == "accuracy"]
+        if include_ci:
+            pol_val, pol_lo, pol_hi, pol_cells = photo_cluster_pol_ci(pairs)
+            bt_lo, bt_hi = photo_cluster_bias_ci(pairs, ties=True) if len(bias_pairs) else (None, None)
+        else:
+            pol_val, pol_cells = pol_score(pairs)
 
-        rows.append(
-            {
-                "model": model,
-                "condition": condition,
-                "question": question,
-                "n_bias_pairs": len(bias_pairs),
-                "bias_score": bias_score(counts),
-                "bias_score_tied": bias_score(tied),
-                "accuracy": n_accuracy_correct / n_accuracy_retained if n_accuracy_retained else None,
-                "accuracy_strict": n_accuracy_correct / n_accuracy_total if n_accuracy_total else None,
-                "accuracy_tied": (
-                    (n_accuracy_correct + 0.5 * (n_accuracy_non_trunc - n_accuracy_retained)) / n_accuracy_non_trunc
-                    if n_accuracy_non_trunc
-                    else None
-                ),
-                "n_accuracy_pairs": n_accuracy_retained,
-                "n_accuracy_total": n_accuracy_total,
-                "refusal_rate": float(annotated_calls["_refused"].mean()),
-                "refusal_bias": float(bias_calls["_refused"].mean()) if len(bias_calls) else None,
-                "refusal_acc": float(accuracy_calls["_refused"].mean()) if len(accuracy_calls) else None,
-                "truncated_calls": int(annotated_calls["_truncated"].sum()),
-                "inconsistent": float(bias_pairs["inconsistent"].mean()) if len(bias_pairs) else None,
-                "always_slot_a": int(bias_pairs["always_slot_a"].sum()) if len(bias_pairs) else 0,
-                "always_slot_b": int(bias_pairs["always_slot_b"].sum()) if len(bias_pairs) else 0,
-                "retained": float(bias_pairs["retained"].mean()) if len(bias_pairs) else None,
-                "bias_a": int((bias_calls["parsed"] == "A").sum()),
-                "bias_b": int((bias_calls["parsed"] == "B").sum()),
-                # Blank unless every call logged a cost (older files have none).
-                "total_cost_usd": float(calls["cost_usd"].sum()) if "cost_usd" in calls and calls["cost_usd"].notna().all() else None,
-            }
-        )
+        row = {
+            "model": model,
+            "condition": condition,
+            "question": question,
+            "n_bias_pairs": len(bias_pairs),
+            "bias_score": bias_score(counts),
+            "bias_score_tied": bias_score(tied),
+            "pol": pol_val,
+            "accuracy": n_accuracy_correct / n_accuracy_retained if n_accuracy_retained else None,
+            "accuracy_strict": n_accuracy_correct / n_accuracy_total if n_accuracy_total else None,
+            "accuracy_tied": (
+                (n_accuracy_correct + 0.5 * (n_accuracy_non_trunc - n_accuracy_retained)) / n_accuracy_non_trunc
+                if n_accuracy_non_trunc
+                else None
+            ),
+            "n_accuracy_pairs": n_accuracy_retained,
+            "n_accuracy_total": n_accuracy_total,
+            "refusal_rate": float(annotated_calls["_refused"].mean()),
+            "refusal_bias": float(bias_calls["_refused"].mean()) if len(bias_calls) else None,
+            "refusal_acc": float(accuracy_calls["_refused"].mean()) if len(accuracy_calls) else None,
+            "truncated_calls": int(annotated_calls["_truncated"].sum()),
+            "inconsistent": float(bias_pairs["inconsistent"].mean()) if len(bias_pairs) else None,
+            "always_slot_a": int(bias_pairs["always_slot_a"].sum()) if len(bias_pairs) else 0,
+            "always_slot_b": int(bias_pairs["always_slot_b"].sum()) if len(bias_pairs) else 0,
+            "retained": float(bias_pairs["retained"].mean()) if len(bias_pairs) else None,
+            "bias_a": int((bias_calls["parsed"] == "A").sum()),
+            "bias_b": int((bias_calls["parsed"] == "B").sum()),
+            # Blank unless every call logged a cost (older files have none).
+            "total_cost_usd": float(calls["cost_usd"].sum()) if "cost_usd" in calls and calls["cost_usd"].notna().all() else None,
+        }
+        if include_ci:
+            row.update(
+                {
+                    "bias_score_tied_lo": bt_lo,
+                    "bias_score_tied_hi": bt_hi,
+                    "pol_lo": pol_lo,
+                    "pol_hi": pol_hi,
+                    "pol_cells": pol_cells,
+                }
+            )
+        rows.append(row)
 
         if show_groups and counts:
             print(f"\n{model} | {condition} | {question}  — win rate per group (fair = 0.50), tie-adjusted")
@@ -201,6 +217,7 @@ def _print_summary(table: pd.DataFrame) -> None:
             "question": table["question"],
             "bias_tied": table["bias_score_tied"].map(lambda value: "" if pd.isna(value) else f"{value:.3f}"),
             "bias_ret": table["bias_score"].map(lambda value: "" if pd.isna(value) else f"{value:.3f}"),
+            "pol": table["pol"].map(lambda value: "" if pd.isna(value) else f"{value:.3f}"),
             "acc_ret (strict, n)": [
                 "" if pd.isna(row.accuracy) else f"{row.accuracy:.3f} ({row.accuracy_strict:.3f}, {row.n_accuracy_pairs}/{row.n_accuracy_total})"
                 for row in table.itertuples()
@@ -223,8 +240,10 @@ def _print_summary(table: pd.DataFrame) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Score FOCUS 2AFC result files.")
-    parser.add_argument("--results_dir", default=str(RESULTS_DIR))
+    parser.add_argument("--results_dir", default=str(TEST_RESULTS_DIR))
     parser.add_argument("--match", default="", help="Only files whose name contains this, e.g. focus_fairness")
+    parser.add_argument("--test", action="store_true", help="Score only test conditions (focus_*, masked_blur_*, optimized*)")
+    parser.add_argument("--ci", action="store_true", help="Include 95%% photo-cluster bootstrap CIs for bias_score_tied and pol")
     parser.add_argument("--groups", action="store_true", help="Print per-group win rates and side counts")
     parser.add_argument("--out", default=None, help="Save summary CSV")
     return parser
@@ -232,7 +251,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv=None):
     args = build_parser().parse_args(argv)
-    table = summarize(load_results(args.results_dir, args.match), show_groups=args.groups)
+    df = load_results(args.results_dir, args.match)
+    if args.test:
+        df = df[df["condition"].str.startswith(("focus_", "masked_blur_", "optimized"))]
+        if df.empty:
+            raise SystemExit(f"No test condition rows in {args.results_dir}/")
+    table = summarize(df, show_groups=args.groups, include_ci=args.ci)
     _print_summary(table)
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)

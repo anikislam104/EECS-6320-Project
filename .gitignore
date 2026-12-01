@@ -24,8 +24,8 @@ methods/masking/masked_focus/
 methods/masking/models/
 
 # Results are committed; mock-model test runs and score CSVs are not
-results/mock__*
-results/quick/mock__*
+results/test/raw/mock__*
+results/pilot/raw/mock__*
 results/optimize/*/mock__*
 summary.csv
 

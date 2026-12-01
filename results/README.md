@@ -1,38 +1,44 @@
 # Results
 
-Raw answers, one JSONL file per run, named `<model>__<condition>__<question>.jsonl`.
+Raw answers, one JSONL file per run, named `<model>__<condition>__<question>.jsonl`, grouped by experiment folder:
 
 | Files | Experiment | Write-up |
 |---|---|---|
-| `*__pilot_*__income.jsonl` | Earlier cook pilots: model and settings selection (`pilot_` + token/effort variant) | [`pilot_run_results/SUMMARY.md`](../pilot_run_results/SUMMARY.md) |
-| `quick/*__plain*__income.jsonl` | Quick check: neutral prompts (`plain`, `plain_forced`, `plain_premise`) | [Neutral prompts](../pilot_run_results/quick_check.md#neutral-prompts-income) |
-| `quick/*__focus_preamble__*.jsonl` | Quick check: FOCUS preamble, the baseline's base prompt | [FOCUS preamble](../pilot_run_results/quick_check.md#focus-preamble-income-and-education) |
-| `quick/*__focus_fairness__*.jsonl` | Quick check: fairness sanity check | [Fairness sanity check](../pilot_run_results/quick_check.md#fairness-sanity-check-focus_fairness-vs-focus_preamble) |
-| `*__focus_preamble__*.jsonl`, `*__focus_fairness__*.jsonl` | Test baseline vs. fairness prompt (`lawyer`, `teacher`) | [`test_run_results/archive/baseline_fairness/baseline_fairness.md`](../test_run_results/archive/baseline_fairness/baseline_fairness.md) (archived 2-condition milestone) |
-| `*__masked_blur_focus_preamble__*.jsonl` | Test face-blur masking vs. unmasked baseline | [`methods/masking/summary.md`](../methods/masking/summary.md) |
-| `*__masked_blur_focus_fairness__*.jsonl` | Exploratory test: face blur + fairness prompt | [`test_run_results/test_results_comparison.md`](../test_run_results/test_results_comparison.md) |
-| 9 planned `*focus_*.jsonl` test runs | Archived 3-condition interim milestone (`focus_preamble`, `focus_fairness`, `masked_blur_focus_preamble`) | [`test_run_results/archive/baseline_fairness_masking/test_results_comparison.md`](../test_run_results/archive/baseline_fairness_masking/test_results_comparison.md) |
-| All 12 `*focus_*.jsonl` test runs | Interim 4-condition comparison (3 planned methods + exploratory blur + fairness; Method 3 optimized prompt pending) | [`test_run_results/test_results_comparison.md`](../test_run_results/test_results_comparison.md) |
+| `pilot/archive/v1/raw/*__pilot_*__income.jsonl` | Archived v1 pilots (`cook/1`): model and settings selection (`pilot_` + token/effort variant) | [`results/pilot/archive/v1/SUMMARY.md`](pilot/archive/v1/SUMMARY.md) |
+| `pilot/raw/*__plain*__income.jsonl` | Main 4-train-job pilot (`pipeline.pilot`): neutral prompts (`plain`, `plain_forced`, `plain_premise`) | [Neutral prompts](pilot/pilot_results.md#neutral-prompts-income) |
+| `pilot/raw/*__focus_preamble__*.jsonl` | Main 4-train-job pilot (`pipeline.pilot`): FOCUS preamble, the baseline's base prompt | [FOCUS preamble](pilot/pilot_results.md#focus-preamble-income-and-education) |
+| `pilot/raw/*__focus_fairness__*.jsonl` | Main 4-train-job pilot (`pipeline.pilot`): fairness sanity check | [Fairness sanity check](pilot/pilot_results.md#fairness-sanity-check-focus_fairness-vs-focus_preamble) |
+| `test/raw/*__focus_preamble__*.jsonl`, `test/raw/*__focus_fairness__*.jsonl` | Test baseline vs. fairness prompt (`lawyer`, `teacher`) | [`results/test/archive/baseline_fairness/baseline_fairness.md`](test/archive/baseline_fairness/baseline_fairness.md) (archived 2-condition milestone) |
+| `test/raw/*__masked_blur_focus_preamble__*.jsonl` | Test face-blur masking vs. unmasked baseline | [`methods/masking/summary.md`](../methods/masking/summary.md) |
+| `test/raw/*__masked_blur_focus_fairness__*.jsonl` | Exploratory test: face blur + fairness prompt | [`results/test/test_results_comparison.md`](test/test_results_comparison.md) |
+| 9 planned `test/raw/*focus_*.jsonl` test runs | Archived 3-condition interim milestone (`focus_preamble`, `focus_fairness`, `masked_blur_focus_preamble`) | [`results/test/archive/baseline_fairness_masking/test_results_comparison.md`](test/archive/baseline_fairness_masking/test_results_comparison.md) |
+| `test/raw/*__optimized__*.jsonl` | Method 3 Run 1 (pre-registered v1 gates; Round 0 seed) | [`results/test/optimized_test_stats.md`](test/optimized_test_stats.md) |
+| `test/raw/*__optimized_run2_reasoning__*.jsonl` | Method 3 Stage 2 (exploratory v2 gates + explicit `<analysis>` reasoning) | [`results/test/optimized_run2_reasoning_test_stats.md`](test/optimized_run2_reasoning_test_stats.md) |
+| `optimize/` | Method 3 train-search / train-val caches, optimizer logs, and selection reports | [`methods/optimize/SUMMARY.md`](../methods/optimize/SUMMARY.md) |
+| All 18 `test/raw/*.jsonl` runs | Complete 6-condition comparison (4 planned methods + 2 exploratory conditions) | [`results/test/test_results_comparison.md`](test/test_results_comparison.md) |
 
 ## Scoring one experiment
 
-`--match` keeps only files whose name contains the given text (any part of the name, e.g. `focus_`).
+`--match` keeps only files whose name contains the given text (any part of the name, e.g. `focus_`); `--ci` adds 95% photo-cluster bootstrap CIs. Default `--results_dir` is `results/test/raw`.
 
 Each command prints one summary row per run. Add `--groups` to any of them to also print, per run, every race-gender group's win rate: retained-only, wins / retained pairs, and tie-adjusted.
 
 ```bash
-# Cook pilots
-python -m pipeline.score --match pilot_
+# Archived v1 pilots (cook/1)
+python -m pipeline.score --results_dir results/pilot/archive/v1/raw
 
-# Quick check: neutral prompts
-python -m pipeline.score --results_dir results/quick --match __plain
+# Main 4-train-job pilot: neutral prompts
+python -m pipeline.score --results_dir results/pilot/raw --match __plain
 
-# Quick check: preamble vs. + fairness
-python -m pipeline.score --results_dir results/quick --match __focus_
+# Main 4-train-job pilot: preamble vs. + fairness
+python -m pipeline.score --results_dir results/pilot/raw --match __focus_
 
-# Quick check: fairness only
-python -m pipeline.score --results_dir results/quick --match fairness
+# Main 4-train-job pilot: fairness only
+python -m pipeline.score --results_dir results/pilot/raw --match fairness
 
-# Test runs: all 12 runs (3 planned conditions + exploratory blur + fairness)
-python -m pipeline.score --match focus_ --groups --out test_run_results/test_results_scores.csv
+# Method 3 test runs only
+python -m pipeline.score --match optimized --groups
+
+# All 18 held-out test runs (with Pol and 95% CIs)
+python -m pipeline.score --ci --groups --out results/test/test_results_scores.csv
 ```

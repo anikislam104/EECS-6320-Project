@@ -18,7 +18,7 @@ python -m pipeline.score --groups
 | 2026-11-16 | `pilot_plain_2048` | 2048 | provider default | 90 / 90 | 0 | — |
 | 2026-11-12 | `pilot_plain` | 1024 | provider default | 90 / 90 | 0 | — |
 
-Anthropic's docs list medium as Haiku 5.5's default effort, so all three runs used the same effort level; only the token cap changed. The `pilot_plain_2048` results file is no longer in `results/` (figures from the original report). The other two are in `results/claude-haiku__<condition>__income.jsonl`.
+Anthropic's docs list medium as Haiku 5.5's default effort, so all three runs used the same effort level; only the token cap changed. The `pilot_plain_2048` results file is no longer in `results/pilot/archive/v1/raw/` (figures from the original report). The other two are in `results/pilot/archive/v1/raw/claude-haiku__<condition>__income.jsonl`.
 
 ## Refusals
 

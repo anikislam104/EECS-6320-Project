@@ -19,8 +19,8 @@ from config import (
     MAX_OUTPUT_TOKENS,
     MODELS,
     OCCUPATIONS,
-    RESULTS_DIR,
     TEST_OCCUPATIONS,
+    TEST_RESULTS_DIR,
     TRAIN_OCCUPATIONS,
 )
 from pipeline.api import ask_model, parse_answer
@@ -29,7 +29,7 @@ from pipeline.prompts import QUESTIONS, build_prompt
 
 
 def results_path(model, condition, question) -> Path:
-    return RESULTS_DIR / f"{model}__{condition}__{question}.jsonl"
+    return TEST_RESULTS_DIR / f"{model}__{condition}__{question}.jsonl"
 
 
 def already_done(path: Path) -> set:

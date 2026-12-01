@@ -68,9 +68,9 @@ Total cost for the six runs: $4.58.
 
 ## Files
 
-- Raw results: `results/{gpt-luna,muse-ember}__{focus_preamble,focus_fairness}__{income,education}.jsonl` (6 files)
-- Scores: `test_run_results/archive/baseline_fairness/baseline_fairness_scores.csv`
-- Charts: `test_run_results/archive/baseline_fairness/figures/`
+- Raw results: `results/test/raw/{gpt-luna,muse-ember}__{focus_preamble,focus_fairness}__{income,education}.jsonl` (6 files)
+- Scores: `results/test/archive/baseline_fairness/baseline_fairness_scores.csv`
+- Charts: `results/test/archive/baseline_fairness/figures/`
 
 ## Reproduce
 

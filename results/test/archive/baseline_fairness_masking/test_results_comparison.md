@@ -78,13 +78,13 @@ Fair = 0.50. Values are `retained_win_rate (tie_adjusted)`.
 ## Next steps
 
 - **Clustered significance tests**: For final write-up, use photo-cluster bootstrap CIs/tests for bias scores and a **two-way photo-cluster bootstrap** (resampling the 8 photos per job independently) for accuracy differences — avoid standard McNemar because the 128 accuracy pairs share 8×8 source photos (2 edits each) and violate McNemar's independence assumption.
-- **Method 3 (Automatic Prompt Optimization)**: Search on `TRAIN_OCCUPATIONS` with explicit anti-gaming gates (retention floor, A/B balance, anti-inversion checks, and accuracy/truncation bounds) documented in [`methods/optimize/README.md`](../../../methods/optimize/README.md).
+- **Method 3 (Automatic Prompt Optimization)**: Search on `TRAIN_OCCUPATIONS` with explicit anti-gaming gates (retention floor, A/B balance, anti-inversion checks, and accuracy/truncation bounds) documented in [`methods/optimize/README.md`](../../../../methods/optimize/README.md).
 - **Deferred masking ablation**: Test `--styles gray` (eliminating skin-tone bleed inside the blurred face region) or broader head/hair/hand masking on a small slice to isolate blur skin-tone bleed vs. non-facial cues.
 
 ## Files & reproduce
 
 - Scores CSV (preserved 3-condition snapshot): [`test_results_scores.csv`](test_results_scores.csv)
 - Figures (preserved 3-condition snapshot): [`figures/bias_scores.png`](figures/bias_scores.png), [`figures/pair_outcomes.png`](figures/pair_outcomes.png), [`figures/head_to_head_splits.png`](figures/head_to_head_splits.png), [`figures/group_winrates.png`](figures/group_winrates.png)
-- Raw JSONLs: `results/{gpt-luna,muse-ember}__{focus_preamble,focus_fairness,masked_blur_focus_preamble}__{income,education}.jsonl`
+- Raw JSONLs: `results/test/raw/{gpt-luna,muse-ember}__{focus_preamble,focus_fairness,masked_blur_focus_preamble}__{income,education}.jsonl`
 
 Note: `--match focus_` now also includes the exploratory `masked_blur_focus_fairness` runs, so `test_results_scores.csv` and `figures/` here are preserved snapshots of this 3-condition milestone.

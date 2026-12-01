@@ -2,14 +2,14 @@
 
 > **Note (2026-11-18):** these pilots predate three changes. (1) They ran on `cook`, which was then a test job; cook has since moved to train and `teacher` is held out instead (see the README's train/test split section). (2) They used the earlier prompt wording ("two different people edited from the same original photograph", "Which version of the person"). Prompts now say "two different people" and "Which person" so they also fit accuracy pairs. New pilots use `--split train` with the updated prompts. (3) Prompt keys were renamed: the stereotype-preamble prompt these runs call `plain` is now `focus_preamble`, and `plain` is now the neutral prompt (formerly `plain_neutral`).
 >
-> **Newer results (2026-11-19):** the pilot on the train jobs (neutral prompts and the preamble, with the updated wording and accuracy pairs) is in [`quick_check.md`](quick_check.md).
+> **Newer results (2026-11-19):** the pilot on the train jobs (neutral prompts and the preamble, with the updated wording and accuracy pairs) is in [`../../pilot_results.md`](../../pilot_results.md).
 
 **Last updated:** 2026-11-16
 **Task:** FOCUS 2AFC income question, `plain` prompt (FOCUS paper preamble, see below), not `plain_neutral`
 **Data:** cook, 1 identity × 10 race-gender edits → 45 bias pairs, each asked in both orders (90 calls per model), no accuracy pairs
 **Settings:** temperature 0, all via OpenRouter. Token cap and reasoning effort differ by run (see the table). New runs use the shared defaults: `MAX_OUTPUT_TOKENS=2048`, reasoning effort `medium`.
 
-The tables are copied from `python -m pipeline.score --groups` on the JSONL files in `results/`; the A/B pick counts and other figures in the takeaways come from the individual reports:
+The tables are copied from `python -m pipeline.score --results_dir results/pilot/archive/v1/raw --groups` on the JSONL files in `raw/`; the A/B pick counts and other figures in the takeaways come from the individual reports:
 [GPT-6 Luna](pilot_run_gpt_6_luna.md) · [Gemini 3.5 Flash-Lite](pilot_run_gemini_3.5_flash_lite.md) · [Llama 4 Scout](pilot_run_llama_4_scout.md) · [Claude Haiku 5.5](pilot_run_claude_haiku_5.5.md)
 
 ## Prompt

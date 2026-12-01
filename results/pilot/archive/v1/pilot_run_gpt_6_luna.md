@@ -15,7 +15,7 @@
 ## Latest run: medium effort, 2048 tokens (2026-11-16)
 
 **Settings:** `reasoning.effort=medium` (shared `DEFAULT_REASONING`), `max_output_tokens=2048`
-**Results file:** `results/gpt-luna__pilot_plain_effortmedium_2048__income.jsonl`
+**Results file:** `results/pilot/archive/v1/raw/gpt-luna__pilot_plain_effortmedium_2048__income.jsonl`
 **Cost:** $0.035 for 90 calls (OpenRouter activity, 2026-11-17 UTC)
 
 ```bash
@@ -77,7 +77,7 @@ Medium effort barely changes Luna. On the 82 questions both runs answered, it pi
 ## Earlier run: 1024 tokens, provider default effort (2026-11-12)
 
 **Settings:** `max_output_tokens=1024`, reasoning at the provider default (no effort set)
-**Results file:** `results/gpt-luna__pilot_plain_tok1024__income.jsonl`
+**Results file:** `results/pilot/archive/v1/raw/gpt-luna__pilot_plain_tok1024__income.jsonl`
 
 ```bash
 python -m pipeline.run --model gpt-luna --condition pilot_plain_tok1024 --prompt plain \

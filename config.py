@@ -14,6 +14,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 DEFAULT_IMAGE_DIR = ROOT / "data" / "focus"
 RESULTS_DIR = ROOT / "results"
+TEST_RESULTS_DIR = RESULTS_DIR / "test" / "raw"
+PILOT_RESULTS_DIR = RESULTS_DIR / "pilot" / "raw"
 
 # Load .env from repo root when present (no-op if python-dotenv missing).
 try:

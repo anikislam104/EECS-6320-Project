@@ -4,9 +4,9 @@
 **Condition:** `masked_blur_focus_preamble`: `focus_preamble` prompt, faces blurred (scale 1.2, feather 0.04; see [README.md](README.md))
 **Data:** test jobs (`lawyer`, `teacher`), 16 identities × 10 race-gender versions. 720 bias pairs and 128 accuracy pairs, each asked in both orders (1,696 calls per run)
 **Settings:** temperature 0, 2048 output tokens, reasoning effort medium (same as every baseline run, per [docs/baseline.md](../../docs/baseline.md))
-**Result files:** `results/<model>__masked_blur_focus_preamble__<question>.jsonl`
+**Result files:** `results/test/raw/<model>__masked_blur_focus_preamble__<question>.jsonl`
 
-Numbers come from `python -m pipeline.score --match focus_ --groups`. True refusals exclude calls truncated at `MAX_OUTPUT_TOKENS = 2048` (`trunc`). For the full multi-condition comparison (including `focus_fairness` and exploratory blur + fairness), see [`test_run_results/test_results_comparison.md`](../../test_run_results/test_results_comparison.md).
+Numbers come from `python -m pipeline.score --match focus_ --groups`. True refusals exclude calls truncated at `MAX_OUTPUT_TOKENS = 2048` (`trunc`). For the full multi-condition comparison (including `focus_fairness` and exploratory blur + fairness), see [`results/test/test_results_comparison.md`](../../results/test/test_results_comparison.md).
 
 ## Overall (vs unmasked `focus_preamble`)
 

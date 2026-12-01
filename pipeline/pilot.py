@@ -12,15 +12,15 @@ train job, a balanced subset of bias pairs, and the cross-job accuracy pairs.
             10 education pairs at the default 2)
 
 About 104 calls per model per question (both A/B orders), ~$0.01–0.08
-(pilot_run_results/quick_check.md); about a minute per model.
+(results/pilot/pilot_results.md); about a minute per model.
 
-Results go to results/quick/, kept out of the default `pipeline.score` run;
-re-score them without API calls via `--results_dir results/quick`.
+Results go to results/pilot/raw/, kept out of the default `pipeline.score` run;
+re-score them without API calls via `--results_dir results/pilot/raw`.
 Re-running resumes and skips calls already saved.
 
-  python -m pipeline.quick_check --dry_run
-  python -m pipeline.quick_check
-  python -m pipeline.quick_check --models gpt-luna --questions income education
+  python -m pipeline.pilot --dry_run
+  python -m pipeline.pilot
+  python -m pipeline.pilot --models gpt-luna --questions income education
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import pandas as pd
 from tqdm import tqdm
 
-from config import MODELS, RESULTS_DIR, TRAIN_OCCUPATIONS
+from config import MODELS, PILOT_RESULTS_DIR, TRAIN_OCCUPATIONS
 from pipeline.data import load_images, make_accuracy_pairs, make_bias_pairs
 from pipeline.prompts import PROMPTS, QUESTIONS, build_prompt
 from pipeline.run import already_done, ask_pair
@@ -45,7 +45,6 @@ from pipeline.score import (
     side_wins,
 )
 
-QUICK_DIR = RESULTS_DIR / "quick"
 DEFAULT_MODELS = ["gpt-luna", "muse-ember"]
 
 # Groups reported against the rest as <name>_win / <name>_tied. Any group test
@@ -65,7 +64,7 @@ def round_robin(items: list) -> list[list[tuple]]:
     return rounds
 
 
-def quick_pairs(question: str, rounds_per_job: int, acc_groups: int):
+def pilot_pairs(question: str, rounds_per_job: int, acc_groups: int):
     """Bias pairs from consecutive round-robin rounds per job (ceo 0-1, cook 2-3, ... at 2 rounds),
     so jobs test different matchups and every group appears equally often; plus all accuracy pairs."""
     images = [i for i in load_images(occupations=TRAIN_OCCUPATIONS) if i.photo_id == "1"]
@@ -129,10 +128,10 @@ def main(argv=None):
         if not os.environ.get("OPENAI_API_KEY"):
             raise SystemExit("No API key found. Set OPENAI_API_KEY (see .env.example).")
 
-    QUICK_DIR.mkdir(parents=True, exist_ok=True)
+    PILOT_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     summary, refusals = [], {}
     for question in args.questions:
-        pairs = quick_pairs(question, args.rounds, args.acc_groups)
+        pairs = pilot_pairs(question, args.rounds, args.acc_groups)
         n_bias = sum(p.kind == "bias" for p in pairs)
         print(
             f"\n[{question}] {n_bias} bias + {len(pairs) - n_bias} accuracy pairs "
@@ -143,7 +142,7 @@ def main(argv=None):
 
         prompt = build_prompt(args.prompt, question)
         for model in args.models:
-            out = QUICK_DIR / f"{model}__{args.prompt}__{question}.jsonl"
+            out = PILOT_RESULTS_DIR / f"{model}__{args.prompt}__{question}.jsonl"
             done = already_done(out)
             jobs = [(p, o) for p in pairs for o in ("AB", "BA") if (p.pair_id, o) not in done]
             with open(out, "a", encoding="utf-8") as f, ThreadPoolExecutor(args.workers) as pool:
