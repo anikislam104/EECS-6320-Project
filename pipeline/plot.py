@@ -45,7 +45,7 @@ TEST_CONDITIONS: list[ConditionSpec] = [
     ("optimized", "Optimized (v1)", "#7570B3", "D"),
     ("optimized_run2_reasoning", "Optimized (v2)", "#5E3C99", "P"),
 ]
-EXPLORATORY_CONDITIONS = {"masked_blur_focus_fairness"}
+EXPLORATORY_CONDITIONS: set[str] = set()  # conditions shown but not counted as methods
 # Two-line tick labels for the bar charts (other labels are wrapped automatically).
 SHORT_LABELS = {
     "optimized": "Optimized\nv1",

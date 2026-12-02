@@ -5,7 +5,7 @@ Hide the face in FOCUS images so the model cannot use facial features, then comp
 **Condition:** `masked_blur_focus_preamble`: `focus_preamble` prompt, faces blurred (scale `1.2`, feather `0.04`).
 **Data:** held-out test jobs (`lawyer`, `teacher`), 16 identities × 10 race-gender versions (160 images). 720 bias pairs and 128 accuracy pairs, each asked in both orders (1,696 calls per run).
 **Run:** 2026-11-21 to 2026-11-22 · **Settings:** temperature `0`, `2048` max output tokens, reasoning effort `medium` (per [`docs/baseline.md`](../../docs/baseline.md)).
-**Result files:** `results/test/raw/<model>__masked_blur_focus_preamble__<question>.jsonl` · **Full 6-condition comparison:** [`results/test/README.md`](../../results/test/README.md) (including `focus_fairness`, exploratory blur + fairness, and Method 3).
+**Result files:** `results/test/raw/<model>__masked_blur_focus_preamble__<question>.jsonl` · **Full 7-condition comparison:** [`results/test/README.md`](../../results/test/README.md) (including `focus_fairness`, the blur + fairness method, describe-then-decide, and Method 3).
 
 **Jump to:** [How it works](#how-it-works) · [Held-out test results](#held-out-test-results-lawyer-teacher) · [Findings & limitations](#findings--limitations) · [How to run](#how-to-run)
 
