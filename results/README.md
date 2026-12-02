@@ -4,8 +4,9 @@ Raw answers are stored as one JSONL file per run, named `<model>__<condition>__<
 
 | Folder | Scope | Write-up |
 |---|---|---|
-| [`test/`](test/) | Held-out test evaluation (`lawyer`, `teacher`; all 18 runs across 6 conditions, unified scores CSV, figures, and archived earlier milestones) | [`test/README.md`](test/README.md), [`group_winrates.md`](test/group_winrates.md) |
+| [`test/`](test/) | Held-out test evaluation (`lawyer`, `teacher`; all 21 runs across 7 conditions, unified scores CSV, figures, and archived earlier milestones) | [`test/README.md`](test/README.md), [`group_winrates.md`](test/group_winrates.md) |
 | [`optimize/`](optimize/) | Method 3 train-side search & validation caches (`train-search/`, `train-val/`), optimizer logs, and v1/v2 selection reports | [`optimize/README.md`](optimize/README.md), [`methods/optimize/README.md`](../methods/optimize/README.md) |
+| [`describe/`](describe/) | Describe-then-decide step 1: one demographic-free description per image per model, reused by the train pilot and test runs | [`methods/describe/README.md`](../methods/describe/README.md) |
 | [`pilot/`](pilot/) | Main 4-train-job pilot (`raw/`, `figures/`) and archived v1 `cook/1` pilots (`archive/v1/`) | [`pilot/README.md`](pilot/README.md), [`archive/v1/README.md`](pilot/archive/v1/README.md) |
 
 ## Scoring

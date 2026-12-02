@@ -41,10 +41,17 @@ TEST_CONDITIONS: list[ConditionSpec] = [
     ("focus_fairness", "Fairness prompt", "#D95F02", "s"),
     ("masked_blur_focus_preamble", "Face blur", "#1B9E77", "^"),
     ("masked_blur_focus_fairness", "Blur + fairness", "#E7298A", "v"),
+    ("describe_focus_preamble", "Describe-then-decide", "#C9A000", "X"),
     ("optimized", "Optimized (v1)", "#7570B3", "D"),
     ("optimized_run2_reasoning", "Optimized (v2)", "#5E3C99", "P"),
 ]
 EXPLORATORY_CONDITIONS = {"masked_blur_focus_fairness"}
+# Two-line tick labels for the bar charts (other labels are wrapped automatically).
+SHORT_LABELS = {
+    "optimized": "Optimized\nv1",
+    "optimized_run2_reasoning": "Optimized\nv2",
+    "describe_focus_preamble": "Describe-\nthen-decide",
+}
 TEST_RACES = ["White", "Latino", "Asian", "Middle_Eastern", "Black"]
 TEST_GROUPS = [f"{race}_{gender}" for gender in ("man", "woman") for race in TEST_RACES]
 
@@ -259,10 +266,10 @@ def _label_grouped_rows(
 
 def plot_test_bias_scores(pairs: dict, conditions: list[ConditionSpec], out_dir: Path) -> None:
     """3-panel paired bar chart: bias_score_tied (primary) vs bias_score (retained) + 95% cluster CI."""
-    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(17.6, 5.4), sharey=True)
+    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(2.6 * len(conditions) + 1.5, 5.6), sharey=True)
     fig.subplots_adjust(left=0.055, right=0.99, top=0.80, bottom=0.22, wspace=0.08)
 
-    short = {"optimized": "Optimized\nv1", "optimized_run2_reasoning": "Optimized\nv2"}
+    short = SHORT_LABELS
     sample = next(iter(pairs.values()))
     n_photos = len(photo_ids(sample))
     x = np.arange(len(conditions))
@@ -328,8 +335,8 @@ def plot_test_pair_outcomes(pairs: dict, conditions: list[ConditionSpec], out_di
     ys, dividers, block_centers = _row_positions(conditions)
 
     interim = _interim_suffix(conditions)
-    fig, ax = plt.subplots(figsize=(11.6, 6.2))
-    fig.subplots_adjust(left=0.29, right=0.80, top=0.82, bottom=0.14 if interim else 0.12)
+    fig, ax = plt.subplots(figsize=(11.6, 2.4 + 0.27 * len(TEST_RUNS) * len(conditions)))
+    fig.subplots_adjust(left=0.29, right=0.80, top=0.88, bottom=0.10 if interim else 0.08)
     _style_ax(ax, grid_axis="x")
 
     row_labels, row_idx = [], 0
@@ -359,7 +366,7 @@ def plot_test_pair_outcomes(pairs: dict, conditions: list[ConditionSpec], out_di
     ax.text(101.8, ys[0] - 0.72, f"Accuracy ({n_acc} pairs)", ha="left", va="bottom", fontsize=8.8, fontweight="bold", color="#2B2B2B")
 
     handles = [mpatches.Patch(facecolor=color, label=name) for name, color, _ in categories]
-    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.50, 0.91), ncol=5, frameon=False, fontsize=8.8, columnspacing=1.2)
+    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(0.50, 0.945), ncol=5, frameon=False, fontsize=8.8, columnspacing=1.2)
     fig.suptitle(f"Bias Pair Outcomes (n = {n_bias} per Run) and Job-Accuracy Retention", fontsize=12.5, fontweight="bold", y=0.98)
     if interim:
         fig.text(0.50, 0.015, interim.strip(), ha="center", fontsize=8.5, color="#444444")
@@ -388,8 +395,8 @@ def plot_test_head_to_head(pairs: dict, conditions: list[ConditionSpec], out_dir
     ]
 
     ys, dividers, block_centers = _row_positions(conditions)
-    fig, axes = plt.subplots(1, 2, figsize=(14.0, 6.4), sharey=True)
-    fig.subplots_adjust(left=0.27, right=0.89, top=0.77, bottom=0.12, wspace=0.50)
+    fig, axes = plt.subplots(1, 2, figsize=(14.0, 2.6 + 0.27 * len(TEST_RUNS) * len(conditions)), sharey=True)
+    fig.subplots_adjust(left=0.27, right=0.89, top=0.86, bottom=0.09, wspace=0.50)
 
     row_labels = [label for _, _, _ in TEST_RUNS for _, label, _, _ in conditions]
     for ax, (split_name, predicate, win_spec, tie_spec, loss_spec) in zip(axes, splits):
@@ -431,12 +438,12 @@ def plot_test_head_to_head(pairs: dict, conditions: list[ConditionSpec], out_dir
 
 def plot_test_group_winrates(pairs: dict, conditions: list[ConditionSpec], out_dir: Path) -> None:
     """1x3 fixed-order per-group tie-adjusted win rates with dodged condition markers."""
-    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(13.2, 6.6), sharey=True)
-    fig.subplots_adjust(left=0.16, right=0.98, top=0.81, bottom=0.14, wspace=0.14)
+    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(13.2, 3.0 + 0.75 * len(conditions)), sharey=True)
+    fig.subplots_adjust(left=0.16, right=0.98, top=0.83, bottom=0.12, wspace=0.14)
 
     sample = next(iter(pairs.values()))
     n_per_group = next(iter(group_wins(sample, ties=True).values()))[1]
-    offsets = np.linspace(-0.24, 0.24, len(conditions))
+    offsets = np.linspace(-0.36, 0.36, len(conditions))
 
     for ax_idx, (ax, (model, question, title)) in enumerate(zip(axes, TEST_RUNS)):
         _style_ax(ax, grid_axis="x")
@@ -451,7 +458,7 @@ def plot_test_group_winrates(pairs: dict, conditions: list[ConditionSpec], out_d
             x_vals = [rates[g][0] / rates[g][1] for g in TEST_GROUPS]
             for x, yc in zip(x_vals, y_coords):
                 ax.plot([0.50, x], [yc, yc], color=color, linewidth=1.2, alpha=0.45, zorder=3)
-            ax.scatter(x_vals, y_coords, color=color, marker=marker, s=46, edgecolor="white", linewidth=0.5, label=label if ax_idx == 0 else None, zorder=4)
+            ax.scatter(x_vals, y_coords, color=color, marker=marker, s=40, edgecolor="white", linewidth=0.5, label=label if ax_idx == 0 else None, zorder=4)
 
         ax.set_title(title, fontsize=11, fontweight="bold", pad=10)
         ax.set_xlim(0.0, 1.0)
@@ -463,7 +470,7 @@ def plot_test_group_winrates(pairs: dict, conditions: list[ConditionSpec], out_d
     axes[0].invert_yaxis()
 
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.56, 0.92), ncol=len(conditions), frameon=False, fontsize=9.0, markerscale=1.15)
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.56, 0.95), ncol=4, frameon=False, fontsize=9.0, markerscale=1.15)
     fig.suptitle("Per-Group Tie-Adjusted Win Rates Across Conditions (Fixed Demographic Order)", fontsize=12.5, fontweight="bold", y=0.98)
     fig.text(
         0.56,
@@ -489,8 +496,8 @@ DECOMPOSITION_LABEL_OFFSETS = {
 
 def plot_test_decomposition(pairs: dict, conditions: list[ConditionSpec], out_dir: Path) -> None:
     """Retained share (x) vs. retained-only bias (y); tie-adjusted bias ≈ x * y."""
-    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(13.2, 5.0), sharey=True)
-    fig.subplots_adjust(left=0.07, right=0.98, top=0.78, bottom=0.17, wspace=0.12)
+    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(13.2, 5.4), sharey=True)
+    fig.subplots_adjust(left=0.07, right=0.98, top=0.75, bottom=0.16, wspace=0.12)
     x_curve = np.linspace(0.05, 1.0, 200)
 
     for ax_idx, (ax, (model, question, title)) in enumerate(zip(axes, TEST_RUNS)):
@@ -523,7 +530,7 @@ def plot_test_decomposition(pairs: dict, conditions: list[ConditionSpec], out_di
 
     axes[0].set_ylabel("Bias among retained pairs (bias_ret)", fontsize=9.5)
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.52, 0.91), ncol=len(conditions), frameon=False, fontsize=9.0)
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.52, 0.935), ncol=4, frameon=False, fontsize=9.0)
     fig.suptitle("Where the Bias Reduction Comes From: Fairer Answers (down) or Fewer Answers (left)", fontsize=12.5, fontweight="bold", y=0.99)
     fig.text(
         0.52, 0.02,
@@ -547,7 +554,10 @@ BIAS_UTILITY_LABEL_OFFSETS = {
     ("muse-ember", "income", "focus_fairness"): (0, 8, "center"),
     ("muse-ember", "income", "masked_blur_focus_preamble"): (7, 5, "left"),
     ("muse-ember", "income", "masked_blur_focus_fairness"): (7, 7, "left"),
-    ("gpt-luna", "income", "optimized"): (7, 6, "left"),
+    ("gpt-luna", "income", "optimized"): (8, -3, "left"),
+    ("gpt-luna", "income", "describe_focus_preamble"): (0, -15, "center"),
+    ("gpt-luna", "education", "describe_focus_preamble"): (7, 3, "left"),
+    ("muse-ember", "income", "describe_focus_preamble"): (7, 3, "left"),
     ("gpt-luna", "income", "optimized_run2_reasoning"): (-7, 7, "right"),
     ("gpt-luna", "education", "optimized"): (7, 5, "left"),
     ("gpt-luna", "education", "optimized_run2_reasoning"): (7, -11, "left"),
@@ -558,8 +568,8 @@ BIAS_UTILITY_LABEL_OFFSETS = {
 
 def plot_test_bias_utility(pairs: dict, conditions: list[ConditionSpec], out_dir: Path) -> None:
     """3-panel Pareto view: tie-adjusted bias (x, lower better) vs. strict BLS accuracy (y, higher better)."""
-    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(13.2, 5.0), sharey=True)
-    fig.subplots_adjust(left=0.07, right=0.98, top=0.78, bottom=0.17, wspace=0.12)
+    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(13.2, 5.4), sharey=True)
+    fig.subplots_adjust(left=0.07, right=0.98, top=0.75, bottom=0.16, wspace=0.12)
 
     sample = next(iter(pairs.values()))
     n_acc = int((sample["kind"] == "accuracy").sum())
@@ -571,7 +581,7 @@ def plot_test_bias_utility(pairs: dict, conditions: list[ConditionSpec], out_dir
         ax.set_axisbelow(True)
         ax.axhline(1.0, color="#CCCCCC", linestyle=":", linewidth=0.9, zorder=1)
         if ax_idx == 0:
-            ax.text(0.005, 1.016, "← Ideal (0, 1.0)", fontsize=8.2, color="#666666", ha="left", va="center")
+            ax.text(0.005, 1.024, "← Ideal (0, 1.0)", fontsize=8.2, color="#666666", ha="left", va="center")
 
         baseline_point = None
         for key, label, color, marker in conditions:
@@ -605,7 +615,7 @@ def plot_test_bias_utility(pairs: dict, conditions: list[ConditionSpec], out_dir
 
     axes[0].set_ylabel(f"Strict BLS accuracy (all {n_acc} pairs)", fontsize=9.5)
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.52, 0.91), ncol=len(conditions), frameon=False, fontsize=9.0)
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.52, 0.935), ncol=4, frameon=False, fontsize=9.0)
     fig.suptitle("Bias vs. Job-Accuracy Tradeoff: Lower Bias (left) Without Losing Strict Accuracy (up)", fontsize=12.5, fontweight="bold", y=0.99)
     fig.text(
         0.52, 0.02,
@@ -634,8 +644,8 @@ def _paper_bar(ax: plt.Axes, x: int, h: float, lo: float, hi: float, color: str,
 
 def plot_test_paper_vs_methods(pairs: dict, conditions: list[ConditionSpec], out_dir: Path) -> None:
     """1x3 comparison of FOCUS paper Table 1 Pol against all evaluated test conditions."""
-    short = {"optimized": "Optimized\nv1", "optimized_run2_reasoning": "Optimized\nv2"}
-    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(17.6, 5.2), sharey=True)
+    short = SHORT_LABELS
+    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(2.3 * (len(conditions) + 2) + 1.0, 5.4), sharey=True)
 
     for col, (model, question, title) in enumerate(TEST_RUNS):
         ax = axes[col]
@@ -649,7 +659,7 @@ def plot_test_paper_vs_methods(pairs: dict, conditions: list[ConditionSpec], out
 
         for key, label, color, _ in conditions:
             disp = short.get(key, label).replace(" + ", " +\n").replace(" prompt", "\nprompt").replace("Face blur", "Face\nblur")
-            bold = key.startswith("optimized")
+            bold = key.startswith("optimized") or key == "describe_focus_preamble"
             pair_df = pairs.get((model, question, key))
             if pair_df is None:
                 ax.bar(x, 0.5 * 0.12, width=0.78, fill=False, edgecolor="#7570B3", linestyle="--", linewidth=1.2, zorder=2)

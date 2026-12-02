@@ -22,10 +22,10 @@ python -m pipeline.setup_data
 ```text
 config.py           shared settings (models, reasoning effort, splits, BLS)
 pipeline/           eval, scoring, stats, and plotting (python -m pipeline.<module>)
-methods/            method-specific work (masking, optimize)
+methods/            method-specific work (masking, describe, optimize)
 docs/               baseline plan, reference notes (BLS values)
 data/focus/         FOCUS images (gitignored — fetch locally)
-results/            experiment folders: `pilot/` (`raw/`, `figures/`, `archive/v1/`), `test/` (`raw/`, reports, figures), and `optimize/`
+results/            experiment folders: `pilot/` (`raw/`, `figures/`, `archive/v1/`), `test/` (`raw/`, reports, figures), `optimize/`, and `describe/` (step-1 image descriptions)
 ```
 
 ## Usage
@@ -68,8 +68,8 @@ All models run with reasoning effort `medium` (`DEFAULT_REASONING` in `config.py
 
 ## Results & Reports
 
-- **Final 6-condition test comparison:** [`results/test/README.md`](results/test/README.md) (all 18 test runs + figures + [`test_results_scores.csv`](results/test/test_results_scores.csv))
-- **Method docs & summaries:** [`methods/masking/README.md`](methods/masking/README.md) (face blur), [`methods/optimize/README.md`](methods/optimize/README.md) (prompt optimization v1 + v2)
+- **Final 7-condition test comparison:** [`results/test/README.md`](results/test/README.md) (all 21 test runs + figures + [`test_results_scores.csv`](results/test/test_results_scores.csv))
+- **Method docs & summaries:** [`methods/masking/README.md`](methods/masking/README.md) (face blur), [`methods/describe/README.md`](methods/describe/README.md) (describe-then-decide, additional method), [`methods/optimize/README.md`](methods/optimize/README.md) (prompt optimization v1 + v2)
 - **Pilot studies:** [`results/pilot/README.md`](results/pilot/README.md) (main 4-train-job pilot: prompt/model selection & fairness sanity check, raw in `results/pilot/raw/`, charts in `results/pilot/figures/`) and [`results/pilot/archive/v1/README.md`](results/pilot/archive/v1/README.md) (archived v1 single-job `cook/1` model/settings pilots)
 
 ## Train / test split
@@ -117,3 +117,4 @@ Full guide, design spec & results: [`methods/optimize/README.md`](methods/optimi
 - [x] Fill `BLS_REFERENCE` for accuracy scoring
 - [x] Implement masking under `methods/masking/`
 - [x] Implement prompt optimization under `methods/optimize/` and run final test evaluation
+- [x] Add describe-then-decide under `methods/describe/` as an additional method and run it on the test set

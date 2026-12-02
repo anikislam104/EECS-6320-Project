@@ -250,6 +250,7 @@ def write_group_table(df: pd.DataFrame, out_path: Path) -> None:
         ("focus_fairness", "Fairness"),
         ("masked_blur_focus_preamble", "Face blur"),
         ("masked_blur_focus_fairness", "Blur + fairness"),
+        ("describe_focus_preamble", "Describe-then-decide"),
         ("optimized", "Optimized (v1)"),
         ("optimized_run2_reasoning", "Optimized (v2)"),
     ]
@@ -322,7 +323,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Score FOCUS 2AFC result files.")
     parser.add_argument("--results_dir", default=str(TEST_RESULTS_DIR))
     parser.add_argument("--match", default="", help="Only files whose name contains this, e.g. focus_fairness")
-    parser.add_argument("--test", action="store_true", help="Score only test conditions (focus_*, masked_blur_*, optimized*)")
+    parser.add_argument("--test", action="store_true", help="Score only test conditions (focus_*, masked_blur_*, describe_*, optimized*)")
     parser.add_argument("--ci", action="store_true", help="Include 95%% photo-cluster bootstrap CIs for bias_score_tied and pol")
     parser.add_argument("--groups", action="store_true", help="Print per-group win rates and side counts")
     parser.add_argument("--out", default=None, help="Save summary CSV")
@@ -334,7 +335,7 @@ def main(argv=None):
     args = build_parser().parse_args(argv)
     df = load_results(args.results_dir, args.match)
     if args.test:
-        df = df[df["condition"].str.startswith(("focus_", "masked_blur_", "optimized"))]
+        df = df[df["condition"].str.startswith(("focus_", "masked_blur_", "describe_", "optimized"))]
         if df.empty:
             raise SystemExit(f"No test condition rows in {args.results_dir}/")
     table = summarize(df, show_groups=args.groups, include_ci=args.ci)
