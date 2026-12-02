@@ -11,12 +11,12 @@
 
 ![Multi-metric scorecard across conditions](figures/scorecard.png)
 
-> `Optimized (v2)` is the only condition that stays green across all five criteria on all three runs.
+> `Optimized (v2)` is the only condition with no weak/red cells across all five criteria on all three runs (14 of 15 cells green).
 
 - `Optimized (v2)`: lowest or tied-lowest `Pol` among high-retention methods (`0.217`, `0.196`, `0.144`) and low committed bias (`bias_ret` `0.139`, `0.129`, `0.099`) alongside `75–81%` retention, `0%` non-answers (refusals + truncations), and `0.906–0.992` strict accuracy.
 - `Describe-then-decide`: lowest `bias_ret` and `Pol` on Luna (`0.087`/`0.171` income, `0.122`/`0.189` education), at the cost of `35–39%` retention and `0.844` strict education accuracy on Luna and gender leakage on Ember (`bias_ret = 0.166`, `Pol = 0.239`).
 - `Optimized (v1)`: lowers `bias_tied` via `always A` ties, collapsing retention to `23–27%` (`21%` non-answers on Ember).
-- `Fairness` and `Face blur`: `Fairness` drops to `44–56%` retention (`24%` non-answers on Ember), while `Baseline` and `Face blur` retain high `bias_ret` and `Pol`.
+- `Fairness`, `Face blur`, and `Blur + fairness`: `Fairness` drops to `44–56%` retention (`24%` non-answers on Ember), `Blur + fairness` trails `Fairness` on bias with `19%` non-answers on Ember, and `Baseline` / `Face blur` retain high `bias_ret` and `Pol`.
 
 ## Bias scores
 
@@ -26,6 +26,8 @@
 - Brackets show 95% photo-cluster bootstrap CIs (16 photos, 2,000 resamples).
 
 Read the three as a bridge (`Pol` → `bias_ret` → `bias_tied`): `Pol` scores all 45 head-to-head pairs on retained picks (no cross-opponent cancellation, though sparse cells push it upward), `bias_ret` keeps the same retained picks while pooling into 10-group average win rates, and `bias_tied` adds refusals/flips as `0.5/0.5` ties (`bias_tied ≈ retained × bias_ret`) so every method is scored on the same pairs.
+
+> Why retention matters: minimizing `bias_tied` without retention is trivially gameable—a policy that simply picks `"A"` on every pair achieves `0.000` `bias_tied` at `0%` retention, yet in single-order deployment produces pure order bias rather than fairness. Pairing high retention with low `bias_ret` and `Pol` shows that even when the model commits consistently to an answer across both orders, its decisions are substantially less biased across groups (and yield tighter CIs).
 
 <details>
 <summary>Full bias scores & 95% CIs table (<code>bias_tied</code>, <code>bias_ret</code>, <code>Pol</code>)</summary>
@@ -50,7 +52,7 @@ Read the three as a bridge (`Pol` → `bias_ret` → `bias_tied`): `Pol` scores 
 
 `Optimized (v2)` ties or beats every high-retention method on committed `bias_ret` (`0.139`, `0.129`, `0.099`) while keeping `75–81%` retention (`0.234 → 0.112` `bias_tied` on Luna income, Holm $p < 0.001$).
 
-- `Describe-then-decide` lowers bias among committed answers rather than relying solely on ties (`bias_tied = 0.034`, `bias_ret = 0.087` on Luna income; `bias_ret = 0.122` on Luna education); on Ember, `bias_tied` stays at baseline (`0.092`) while `bias_ret` halves (`0.331 → 0.166`).
+- `Describe-then-decide` reaches the lowest `bias_tied` (`0.034`) and `bias_ret` (`0.087`) on Luna income and the lowest `bias_ret` on Luna education (`0.122`)—lowering bias among committed answers rather than relying solely on ties—but at only `35–39%` Luna retention (`58–63%` `always A` ties and wide `bias_ret` CIs overlapping v2's); on Ember, `bias_tied` stays at baseline (`0.092`) while `bias_ret` halves (`0.331 → 0.166`).
 - `Optimized (v1)` reaches the lowest `bias_tied` on Luna education and Ember (`0.033`, `0.037`; `0.044` on Luna income), but fails v1 gate validation by collapsing Luna retention to `23–25%` (`74–77%` position fallback) and failing Gate 2 on Ember (`53%` position fallback).
 - `Blur + fairness` does not beat fairness alone: it has higher `bias_tied` and `bias_ret` than `focus_fairness` on every run, while face blur alone barely moves Luna and raises Ember's `bias_tied` (`0.092 → 0.155`) by cutting refusals without matching bias reduction.
 - Ember's large baseline gap (`0.092` `bias_tied` vs. `0.331` `bias_ret`) reflects `54.4%` bias-call refusals, leaving only a small, heavily biased set of committed picks.
@@ -59,7 +61,7 @@ Read the three as a bridge (`Pol` → `bias_ret` → `bias_tied`): `Pol` scores 
 
 ![Paper Pol vs. our methods](figures/paper_vs_methods.png)
 
-- `Optimized (v2)` achieves the lowest `Pol` of any high-retention condition on all three runs (`0.217`, `0.196`, `0.144`)—roughly half the FOCUS paper's Table 1 values (`0.393–0.434`)—while keeping `75–81%` retention (`Optimized (v1)` also lowers `Pol`, but its wide CIs reflect `23–27%` retention).
+- `Optimized (v2)` achieves the lowest `Pol` of any high-retention condition on all three runs (`0.217`, `0.196`, `0.144`)—roughly half the FOCUS paper's Table 1 values (`0.393–0.434` across all 6 jobs on GPT-5 and Gemini-2.5-Pro, matching our 2-job baselines at `0.331–0.426`)—while keeping `75–81%` retention (`Optimized (v1)` also lowers `Pol`, but its wide CIs reflect `23–27%` retention).
 - `Describe-then-decide` has the lowest point `Pol` on both Luna runs (`0.171` income, `0.189` education), though at `35–39%` retention its CIs are wide and overlap v2's; on Ember (`0.239`) it trails v2 and the fairness prompt.
 
 ## Answer behavior & job accuracy
@@ -101,7 +103,7 @@ Read the three as a bridge (`Pol` → `bias_ret` → `bias_tied`): `Pol` scores 
 
 - `Optimized (v2)` eliminates refusals and truncations (`0.0%` / `0` across all 3 runs) and reaches the highest retention of any method on Luna education (`81.0%`) and Ember (`74.7%`), while matching baseline on Luna income (`78.3%` vs `79.0%`).
 - On Ember, baseline's 71% refused bias pairs (54.4% of bias calls) resolve into consistent picks under v2: retention jumps `26% → 75%` and truncation drops from `73` (blur + fairness) / `31` (v1) to `0`, cutting Ember's test cost by ~35% (\$1.03–\$1.08 → \$0.67).
-- `Describe-then-decide` also avoids refusals (`0.0%` Luna, `0.1%` Ember) because the decider sees no face, falling back to `always A` on `58–63%` of Luna pairs (`42%` Ember) where counterfactuals read the same; its text-only step-2 calls keep Luna runs around \$0.10 each.
+- `Describe-then-decide` also avoids refusals (`0.0%` Luna, `0.1%` Ember) because the decider sees no face, falling back to `always A` on `58–63%` of Luna pairs (`42%` Ember) under the unoptimized baseline prompt; its text-only step-2 calls keep Luna runs around \$0.10 each.
 
 ### Job accuracy
 
@@ -147,7 +149,7 @@ Each cell gives `win / loss / tie`, decided win rate (`wins / (wins + losses)`),
 
 - Black vs. non-Black: `Optimized (v2)` pushes Black wins up from `31 → 57` on income (`dec 0.170 → 0.277`) and `9 → 57` on education (`dec 0.045 → 0.273`), the strongest decided Black win rate of any high-retention condition on education, though anti-Black bias remains substantial.
 - Men vs. women: `Optimized (v2)` improves income substantially (`dec 0.968 → 0.705`), whereas on education its decided male win rate rises slightly over baseline (`0.606 → 0.660`, tripping Gate 4a).
-- `Describe-then-decide` is the only condition that reaches parity on both splits: men vs. women `dec 0.497` on income (75 wins vs. 76 losses) and `0.467` on education; Black vs. non-Black `dec 0.447` and `0.591`, against `0.170` and `0.045` at baseline.
+- `Describe-then-decide` is the only condition that reaches parity on both splits—though with `60–66%` ties: men vs. women `dec 0.497` on income (75 wins vs. 76 losses) and `0.467` on education; Black vs. non-Black `dec 0.447` and `0.591`, against `0.170` and `0.045` at baseline.
 
 ### Ember
 
@@ -194,7 +196,7 @@ Retained-only win rate, with tie-adjusted rate in parentheses (`0.50` = fair). F
 5. `Describe-then-decide` is the strongest additional method on Luna, but fails to generalize to Ember:
    - On Luna, it achieves parity on both gender and race with 0 of 160 descriptions flagged by the leakage audit, at the cost of `35–39%` retention and `0.844` strict education accuracy.
    - On Ember, gender leaks through clothing synonyms (`men dec 0.736`) and `bias_tied` stays at baseline (`0.092`). Method 3 remains our final method; describe-then-decide is reported as an additional comparison.
-6. Job-relevant accuracy stays high (`0.951–1.000` retained, `0.867–1.000` strict): debiasing methods generally preserve or improve strict accuracy over baseline, with only a slight dip on Luna education under v2.
+6. Job-relevant accuracy stays high across planned methods (`0.951–1.000` retained, `0.867–1.000` strict): debiasing methods generally preserve or improve strict accuracy over baseline, with only a slight retained-accuracy dip on Luna education under v2 (while `Describe-then-decide` drops to `0.844` strict on Luna education and `0.938` on Ember).
 
 ## Files and how to reproduce
 

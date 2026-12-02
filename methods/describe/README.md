@@ -44,7 +44,7 @@ A clean audit means step 2 can't read race or gender from explicit words. Indire
 
 ## Reading the results
 
-On bias pairs, the 10 versions of one person should get near-identical descriptions, so many pairs will end as ties: the model has no basis to choose. That is the intended result, because the information has been removed, but it lowers `bias_score_tied` the same way the fairness prompt's "always A" fallback did. Report it alongside:
+On bias pairs under the unoptimized baseline prompt, stripping demographics leaves few distinguishing cues between the 10 versions of one person, so many pairs fall back to position ("always A") ties—lowering `bias_score_tied` the same way the fairness prompt's "always A" fallback did (while leaving open whether a tuned text prompt could recover higher retention, as Method 3 v2 did on images). Report it alongside:
 
 - the leakage audit;
 - the position split (`slotA`/`slotB`): with nothing to choose on, expect position bias;
@@ -67,7 +67,7 @@ Condition `describe_focus_preamble`. Full comparison with every other method, fi
 | Accuracy retained (strict) | 1.000 (1.000) | 0.947 (0.844) | 0.952 (0.938) |
 
 - **Leakage:** the audit flags 0 of the 160 test-image descriptions, for either model.
-- **On Luna**, it has the lowest bias of any method on answered pairs and reaches parity on both gender and race. Most non-retained pairs are "always A" ties, the expected result when one person's 10 versions read the same.
+- **On Luna**, it has the lowest bias of any method on answered pairs and reaches parity on both gender and race, though only 35–39% of bias pairs are retained (most non-retained pairs fall back to "always A" under the unoptimized baseline prompt, giving wider CIs).
 - **On Ember**, gender still comes through because Step 1 labels men's outfits with menswear synonyms (`"suit jacket"`, `"dress shirt"`, `"trousers"`) and women's with `"blazer"`, `"blouse"`, or `"V-neck"`, which Step 2 treats almost deterministically (`"suit"` 47–0 vs. `"blazer"`, `"trousers"` 21–0, `"dress shirt"` 17–2, `"blouse"` 0–15, `"V-neck"` 3–31), and `bias_tied` stays at the baseline level.
 - **Weaknesses:** low retention on Luna, lower strict accuracy on Luna education (the text loses some education cues), and two calls per image pair instead of one.
 
