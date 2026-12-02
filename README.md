@@ -2,7 +2,7 @@
 
 Black-box debiasing for demographic bias in VLMs on the FOCUS 2AFC (income / education) task.
 
-Shared evaluation pipeline — every method (baseline, fairness prompt, face masking, optimized prompt) uses the same pairs, API format, and scoring.
+Shared evaluation pipeline — every method (baseline, fairness prompt, face masking, blur + fairness, describe-then-decide, optimized prompt) uses the same pairs, API format, and scoring.
 
 ## Setup
 
@@ -90,7 +90,7 @@ the pilots, the masking scale) used `cook/1`, so it was moved to train and
 Full guide, design spec & results: [`methods/optimize/README.md`](methods/optimize/README.md). Method 3 searches for a single short debiasing instruction (≤80 words) on `TRAIN_OCCUPATIONS` (`ceo`, `cook`, `doctor`, `nurse`) using OPRO + ProTeGi failure feedback and anti-gaming gates before freezing it for held-out test evaluation:
 
 - **v1 (`optimized`, gate spec v1):** Selected the Round 0 seed (`opt_3e5fe9d5`), which lowered `bias_tied` via `53–77%` position fallback (`23–27%` retention) and failed v1 gate validation (`0/3` gate passes).
-- **v2 (`optimized_run2_reasoning`, gate spec v2 + explicit `<analysis>` reasoning):** Demoted `pos_share` from a hard gate to a diagnostic (since Gate 1 already caps total ties) and required Gates 1 + 5 in fallback, producing `opt_bdfdb55c` (`75–81%` retention, `0%` refusals, lowest `Pol` of every condition on all 3 test runs, passing all v2 gates on Luna income).
+- **v2 (`optimized_run2_reasoning`, gate spec v2 + explicit `<analysis>` reasoning):** Demoted `pos_share` from a hard gate to a diagnostic (since Gate 1 already caps total ties) and required Gates 1 + 5 in fallback, producing `opt_bdfdb55c` (`75–81%` retention, `0%` refusals, lowest `Pol` of every high-retention condition on all 3 test runs, passing all v2 gates on Luna income).
 
 ## Metrics
 

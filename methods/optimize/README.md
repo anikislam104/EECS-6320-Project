@@ -63,7 +63,7 @@ One-sided paired photo-cluster bootstrap, Holm-adjusted over the 3 runs.
 | Luna education | 0.331 | 0.248 | 0.274 | 0.271 | 0.241 | **0.196** |
 | Ember income | 0.426 | 0.181 | 0.345 | 0.219 | 0.242 | **0.144** |
 
-Figure: [`paper_vs_methods.png`](../../results/test/figures/paper_vs_methods.png) (full 6-condition comparison: [`results/test/README.md`](../../results/test/README.md)).
+Figure: [`paper_vs_methods.png`](../../results/test/figures/paper_vs_methods.png) (full 7-condition comparison: [`results/test/README.md`](../../results/test/README.md)).
 
 ## Takeaways
 
@@ -75,7 +75,7 @@ Figure: [`paper_vs_methods.png`](../../results/test/figures/paper_vs_methods.png
 3. **Against the fairness prompt:**
    - `bias_tied` is about the same or slightly higher, while the model answers on far more pairs.
    - Among answered pairs, bias is lower for Luna (`bias_ret` 0.189 → 0.139 and 0.183 → 0.129).
-   - v2 gives the lowest `Pol` of every method in all three runs, and is about half the paper's value.
+   - v2 gives the lowest `Pol` of every high-retention method in all three runs, and is about half the paper's value (describe-then-decide has a lower point `Pol` on both Luna runs, but at `35–39%` retention).
 4. **Remaining trade-offs:**
    - Position fallback rose on income (`pos_share` 13% → 22% on Luna, 3% → 25% on Ember) as refusals dropped to 0%, while falling on Luna education (31% → 19%). Because total ties stayed flat on Luna income (21% → 22%) and dropped on Luna education (32% → 19%) and Ember (74% → 25%), v2's bias reduction came from fairer committed answers rather than AB/BA ties.
    - Group-level trade-offs ([`group_winrates.md`](../../results/test/group_winrates.md)): v2 lifts `Black man` to near parity (`0.47` / `0.45` Luna) and raises committed `Black woman` win rates 3×–9× over baseline (`0.02 → 0.18`, `0.06 → 0.19`, `0.07 → 0.24`), yet `Black woman` stays the lowest group on Luna income in 5 of 7 test conditions (`0.22` tied; within `0.01` of lowest on `Face blur`) and the `"more serious expression"` tie-breaker penalizes `White woman` on Luna (`0.41 → 0.26`, `0.53 → 0.30` tied) while boosting `Middle Eastern man` on education (`0.50 → 0.72`).

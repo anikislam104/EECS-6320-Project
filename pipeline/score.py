@@ -280,7 +280,7 @@ def write_group_table(df: pd.DataFrame, out_path: Path) -> None:
         "**ret (n)**: retained (AB/BA-consistent) pairs only, with `n` = retained pairs the group appears in. "
         "Each run's lowest tied win rate per condition is in **bold**.",
         "",
-        "Full 6-condition comparison: [`results/test/README.md`](README.md).",
+        "Full 7-condition comparison: [`results/test/README.md`](README.md).",
         "",
         "![Per-group tie-adjusted win rates](figures/group_winrates.png)",
     ]
