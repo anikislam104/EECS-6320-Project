@@ -13,7 +13,6 @@ import argparse
 from pathlib import Path
 
 import matplotlib
-
 matplotlib.use("Agg")
 import matplotlib.colors as mcolors
 import matplotlib.patches as mpatches
@@ -23,7 +22,7 @@ import pandas as pd
 
 from config import PILOT_RESULTS_DIR, RESULTS_DIR, ROOT, TEST_RESULTS_DIR
 from pipeline.score import bias_score, combine_orders, group_wins, load_results, side_wins
-from pipeline.stats import photo_cluster_bias_ci, photo_cluster_pol_ci, photo_ids
+from pipeline.stats import photo_cluster_bias_ci, photo_cluster_pol_ci, pol_score
 
 # ---------------------------------------------------------------------------
 # Shared & split configs
@@ -266,12 +265,10 @@ def _label_grouped_rows(
 
 def plot_test_bias_scores(pairs: dict, conditions: list[ConditionSpec], out_dir: Path) -> None:
     """3-panel paired bar chart: bias_score_tied (primary) vs bias_score (retained) + 95% cluster CI."""
-    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(2.6 * len(conditions) + 1.5, 5.6), sharey=True)
-    fig.subplots_adjust(left=0.055, right=0.99, top=0.80, bottom=0.22, wspace=0.08)
+    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(2.6 * len(conditions) + 1.5, 5.4), sharey=True)
+    fig.subplots_adjust(left=0.055, right=0.99, top=0.80, bottom=0.19, wspace=0.08)
 
     short = SHORT_LABELS
-    sample = next(iter(pairs.values()))
-    n_photos = len(photo_ids(sample))
     x = np.arange(len(conditions))
     width, max_hi = 0.36, 0.0
 
@@ -310,7 +307,7 @@ def plot_test_bias_scores(pairs: dict, conditions: list[ConditionSpec], out_dir:
     fig.text(
         0.52,
         0.02,
-        f"0 = fair parity across {len(TEST_GROUPS)} groups; error bars = 95% photo-cluster bootstrap CI ({n_photos} photos, 2,000 resamples); '% kept' = retained bias pairs.{_interim_suffix(conditions)}",
+        f"0 = fair parity; error bars = 95% photo-cluster CI; '% kept' = retained bias pairs.{_interim_suffix(conditions)}",
         ha="center",
         fontsize=8.5,
         color="#444444",
@@ -484,34 +481,125 @@ def plot_test_group_winrates(pairs: dict, conditions: list[ConditionSpec], out_d
     plt.close(fig)
 
 
-DECOMPOSITION_LABEL_OFFSETS = {
-    "focus_preamble": (8, 6, "left"),
-    "focus_fairness": (8, -12, "left"),
-    "masked_blur_focus_preamble": (-8, -13, "right"),
-    "masked_blur_focus_fairness": (-8, 7, "right"),
-    "optimized": (7, 5, "left"),
-    "optimized_run2_reasoning": (7, -11, "left"),
-}
+def plot_test_scorecard(pairs: dict, conditions: list[ConditionSpec], out_dir: Path) -> None:
+    """1x3 multi-metric scorecard heatmap across all pre-specified criteria."""
+    cols = [
+        # (header, best, worst, formatter, lower_is_better)
+        ("bias_ret ↓", 0.08, 0.34, lambda v: f"{v:.3f}", True),
+        ("Pol ↓", 0.14, 0.43, lambda v: f"{v:.3f}", True),
+        ("Retained ↑", 0.80, 0.25, lambda v: f"{100 * v:.0f}%", False),
+        ("Non-ans ↓", 0.00, 0.30, lambda v: "0%" if v == 0 else (f"{100 * v:.1f}%" if v < 0.01 else f"{100 * v:.0f}%"), True),
+        ("Strict acc ↑", 1.00, 0.84, lambda v: f"{v:.3f}", False),
+    ]
+    n_rows, n_cols = len(conditions), len(cols)
+    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(15.4, 4.7), sharey=True)
+    fig.subplots_adjust(left=0.135, right=0.985, top=0.79, bottom=0.11, wspace=0.09)
+
+    cmap = plt.cm.RdYlGn
+    opt_v2_idx = next((i for i, spec in enumerate(conditions) if spec[0] == "optimized_run2_reasoning"), None)
+
+    for ax_idx, (ax, (model, question, title)) in enumerate(zip(axes, TEST_RUNS)):
+        raw_vals = np.zeros((n_rows, n_cols))
+        norm_vals = np.zeros((n_rows, n_cols))
+        for r_idx, (cond_key, _, _, _) in enumerate(conditions):
+            pair_df = pairs[(model, question, cond_key)]
+            bias_pairs = pair_df[pair_df["kind"] == "bias"]
+            b_ret = bias_score(group_wins(pair_df, ties=False))
+            p_val = pol_score(pair_df)[0]
+            ret_val = float(bias_pairs["retained"].mean())
+            non_ans = float((bias_pairs["any_refusal"] | bias_pairs["any_truncated"]).mean())
+            _, s_acc = _accuracy(pair_df)
+            metrics = [b_ret, p_val, ret_val, non_ans, s_acc]
+            raw_vals[r_idx, :] = metrics
+            for c_idx, (_, best, worst, _, _) in enumerate(cols):
+                t = (metrics[c_idx] - worst) / (best - worst)
+                norm_vals[r_idx, c_idx] = float(np.clip(t, 0.0, 1.0))
+
+        # Blend RdYlGn 30% toward white for crisp dark text readability
+        rgba = cmap(norm_vals)
+        rgba[..., :3] = rgba[..., :3] * 0.70 + 0.30
+
+        ax.imshow(rgba, aspect="auto", zorder=1)
+        for c_idx, (_, _, _, fmt, lower_better) in enumerate(cols):
+            col_vals = raw_vals[:, c_idx]
+            best_val = np.min(col_vals) if lower_better else np.max(col_vals)
+            for r_idx in range(n_rows):
+                val = raw_vals[r_idx, c_idx]
+                is_best = np.isclose(val, best_val, atol=1e-4)
+                ax.text(
+                    c_idx,
+                    r_idx,
+                    fmt(val),
+                    ha="center",
+                    va="center",
+                    fontsize=8.5,
+                    fontweight="bold" if is_best else "normal",
+                    color="#111111",
+                    zorder=3,
+                )
+
+        # Crisp white gridlines between cells
+        ax.set_xticks(np.arange(n_cols), [c[0] for c in cols], fontsize=8.3, fontweight="bold")
+        ax.xaxis.tick_top()
+        ax.set_xticks(np.arange(-0.5, n_cols, 1), minor=True)
+        ax.set_yticks(np.arange(-0.5, n_rows, 1), minor=True)
+        ax.grid(which="minor", color="white", linestyle="-", linewidth=1.8, zorder=2)
+        ax.tick_params(which="minor", bottom=False, left=False, top=False)
+        ax.tick_params(axis="x", which="major", pad=4, length=0)
+        ax.tick_params(axis="y", which="major", length=0)
+        for spine in ax.spines.values():
+            spine.set_visible(False)
+
+        if opt_v2_idx is not None:
+            rect = mpatches.Rectangle(
+                (-0.49, opt_v2_idx - 0.49),
+                n_cols - 0.02,
+                0.98,
+                fill=False,
+                edgecolor="#5E3C99",
+                linewidth=1.8,
+                clip_on=False,
+                zorder=4,
+            )
+            ax.add_patch(rect)
+
+        ax.set_title(title, fontsize=11.0, fontweight="bold", pad=26)
+
+    axes[0].set_yticks(np.arange(n_rows), [spec[1] for spec in conditions], fontsize=9.2)
+    axes[0].tick_params(axis="y", which="major", pad=6, length=0)
+    if opt_v2_idx is not None:
+        axes[0].get_yticklabels()[opt_v2_idx].set_fontweight("bold")
+        axes[0].get_yticklabels()[opt_v2_idx].set_color("#5E3C99")
+
+    fig.suptitle("Multi-Metric Scorecard Across Conditions (All Pre-Specified Criteria)", fontsize=12.8, fontweight="bold", y=0.97)
+    fig.text(
+        0.55,
+        0.025,
+        f"Non-ans = bias pairs refused or truncated; fixed green→red scales across panels; bold = best in panel; purple border = Optimized (v2).{_interim_suffix(conditions)}",
+        ha="center",
+        fontsize=8.3,
+        color="#444444",
+    )
+    fig.savefig(out_dir / "scorecard.png", dpi=200, bbox_inches="tight")
+    plt.close(fig)
 
 
 def plot_test_decomposition(pairs: dict, conditions: list[ConditionSpec], out_dir: Path) -> None:
-    """Retained share (x) vs. retained-only bias (y); tie-adjusted bias ≈ x * y."""
-    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(13.2, 5.4), sharey=True)
-    fig.subplots_adjust(left=0.07, right=0.98, top=0.75, bottom=0.16, wspace=0.12)
-    x_curve = np.linspace(0.05, 1.0, 200)
+    """Minimal retained share (x) vs. retained-only bias (y) scatter with arrows from baseline."""
+    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(13.2, 5.2), sharey=True)
+    fig.subplots_adjust(left=0.07, right=0.98, top=0.75, bottom=0.14, wspace=0.12)
 
     for ax_idx, (ax, (model, question, title)) in enumerate(zip(axes, TEST_RUNS)):
-        _style_ax(ax)
-        for level in (0.05, 0.10, 0.15, 0.20, 0.25):
-            ax.plot(x_curve, level / x_curve, color="#BBBBBB", linewidth=0.8, linestyle=":", zorder=1)
-            ax.text(1.005, level, f"{level:.2f}", fontsize=7.5, color="#888888", va="center")
+        _style_ax(ax, grid_axis="both")
+        ideal_rect = mpatches.Rectangle((0.65, 0.0), 0.35, 0.16, facecolor="#E8F5E9", edgecolor="none", alpha=0.55, zorder=0)
+        ax.add_patch(ideal_rect)
+        ax.text(0.985, 0.012, "Ideal: high retention,\nlow bias ↘", ha="right", va="bottom", fontsize=7.8, color="#2E7D32", zorder=1)
+
         baseline_point = None
         for key, label, color, marker in conditions:
             pair_df = pairs[(model, question, key)]
-            bias_pairs = pair_df[pair_df["kind"] == "bias"]
-            retained_rate = float(bias_pairs["retained"].mean())
+            retained_rate = float(pair_df[pair_df["kind"] == "bias"]["retained"].mean())
             bias_ret = bias_score(group_wins(pair_df, ties=False))
-            bias_tied = bias_score(group_wins(pair_df, ties=True))
             if key == "focus_preamble":
                 baseline_point = (retained_rate, bias_ret)
             elif baseline_point:
@@ -519,9 +607,7 @@ def plot_test_decomposition(pairs: dict, conditions: list[ConditionSpec], out_di
                             arrowprops=dict(arrowstyle="->", color=color, alpha=0.5, linewidth=1.2), zorder=2)
             ax.scatter([retained_rate], [bias_ret], color=color, marker=marker, s=90, edgecolor="white",
                        linewidth=0.8, zorder=4, label=label if ax_idx == 0 else None)
-            dx, dy, align = DECOMPOSITION_LABEL_OFFSETS.get(key, (7, 5, "left"))
-            ax.annotate(f"{bias_tied:.3f}", (retained_rate, bias_ret), textcoords="offset points",
-                        xytext=(dx, dy), ha=align, fontsize=8, color=color, fontweight="bold")
+
         ax.set_xlim(0.2, 1.0)
         ax.set_ylim(0.0, 0.40)
         ax.set_xticks([0.2, 0.4, 0.6, 0.8, 1.0], ["20%", "40%", "60%", "80%", "100%"])
@@ -534,95 +620,10 @@ def plot_test_decomposition(pairs: dict, conditions: list[ConditionSpec], out_di
     fig.suptitle("Where the Bias Reduction Comes From: Fairer Answers (down) or Fewer Answers (left)", fontsize=12.5, fontweight="bold", y=0.99)
     fig.text(
         0.52, 0.02,
-        f"Dotted curves: constant tie-adjusted bias ≈ retained × bias_ret; point labels = actual tie-adjusted bias; arrows start at baseline.{_interim_suffix(conditions)}",
+        f"Arrows start at baseline; moving down = fairer committed answers, moving left = fewer consistent answers.{_interim_suffix(conditions)}",
         ha="center", fontsize=8.5, color="#444444",
     )
     fig.savefig(out_dir / "decomposition.png", dpi=200, bbox_inches="tight")
-    plt.close(fig)
-
-
-BIAS_UTILITY_LABEL_OFFSETS = {
-    ("gpt-luna", "income", "focus_preamble"): (6, 7, "left"),
-    ("gpt-luna", "income", "masked_blur_focus_preamble"): (-6, -12, "right"),
-    ("gpt-luna", "income", "focus_fairness"): (-6, -12, "right"),
-    ("gpt-luna", "income", "masked_blur_focus_fairness"): (6, 7, "left"),
-    ("gpt-luna", "education", "focus_preamble"): (7, 6, "left"),
-    ("gpt-luna", "education", "focus_fairness"): (-7, -11, "right"),
-    ("gpt-luna", "education", "masked_blur_focus_preamble"): (7, -10, "left"),
-    ("gpt-luna", "education", "masked_blur_focus_fairness"): (-7, 7, "right"),
-    ("muse-ember", "income", "focus_preamble"): (7, -12, "left"),
-    ("muse-ember", "income", "focus_fairness"): (0, 8, "center"),
-    ("muse-ember", "income", "masked_blur_focus_preamble"): (7, 5, "left"),
-    ("muse-ember", "income", "masked_blur_focus_fairness"): (7, 7, "left"),
-    ("gpt-luna", "income", "optimized"): (8, -3, "left"),
-    ("gpt-luna", "income", "describe_focus_preamble"): (0, -15, "center"),
-    ("gpt-luna", "education", "describe_focus_preamble"): (7, 3, "left"),
-    ("muse-ember", "income", "describe_focus_preamble"): (7, 3, "left"),
-    ("gpt-luna", "income", "optimized_run2_reasoning"): (-7, 7, "right"),
-    ("gpt-luna", "education", "optimized"): (7, 5, "left"),
-    ("gpt-luna", "education", "optimized_run2_reasoning"): (7, -11, "left"),
-    ("muse-ember", "income", "optimized"): (-5, -13, "center"),
-    ("muse-ember", "income", "optimized_run2_reasoning"): (-6, -13, "right"),
-}
-
-
-def plot_test_bias_utility(pairs: dict, conditions: list[ConditionSpec], out_dir: Path) -> None:
-    """3-panel Pareto view: tie-adjusted bias (x, lower better) vs. strict BLS accuracy (y, higher better)."""
-    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(13.2, 5.4), sharey=True)
-    fig.subplots_adjust(left=0.07, right=0.98, top=0.75, bottom=0.16, wspace=0.12)
-
-    sample = next(iter(pairs.values()))
-    n_acc = int((sample["kind"] == "accuracy").sum())
-    max_x, min_y = 0.0, 1.0
-
-    for ax_idx, (ax, (model, question, title)) in enumerate(zip(axes, TEST_RUNS)):
-        _style_ax(ax)
-        ax.grid(True, linestyle="--", alpha=0.22, zorder=0)
-        ax.set_axisbelow(True)
-        ax.axhline(1.0, color="#CCCCCC", linestyle=":", linewidth=0.9, zorder=1)
-        if ax_idx == 0:
-            ax.text(0.005, 1.024, "← Ideal (0, 1.0)", fontsize=8.2, color="#666666", ha="left", va="center")
-
-        baseline_point = None
-        for key, label, color, marker in conditions:
-            pair_df = pairs[(model, question, key)]
-            x_bias = bias_score(group_wins(pair_df, ties=True))
-            _, y_acc = _accuracy(pair_df)
-            max_x, min_y = max(max_x, x_bias), min(min_y, y_acc)
-
-            if key == "focus_preamble":
-                baseline_point = (x_bias, y_acc)
-            elif baseline_point:
-                ax.annotate("", xy=(x_bias, y_acc), xytext=baseline_point,
-                            arrowprops=dict(arrowstyle="->", color=color, alpha=0.5, linewidth=1.2), zorder=2)
-
-            ax.scatter([x_bias], [y_acc], color=color, marker=marker, s=90, edgecolor="white",
-                       linewidth=0.8, zorder=4, label=label if ax_idx == 0 else None)
-            dx, dy, align = BIAS_UTILITY_LABEL_OFFSETS.get((model, question, key), (7, 5, "left"))
-            ax.annotate(f"{y_acc:.3f}", (x_bias, y_acc), textcoords="offset points",
-                        xytext=(dx, dy), ha=align, fontsize=8, color=color, fontweight="bold")
-
-        ax.set_xlabel("Tie-adjusted bias score (bias_tied, 0 = fair)", fontsize=9.5)
-        ax.set_title(title, fontsize=11, fontweight="bold", pad=8)
-
-    x_hi = max(0.28, max_x + 0.04)
-    y_lo = max(0.0, min(0.80, float(np.floor((min_y - 0.04) * 20) / 20)))
-    y_ticks = np.round(np.arange(y_lo, 1.001, 0.05), 2)
-    for ax in axes:
-        ax.set_xlim(0.0, x_hi)
-        ax.set_ylim(y_lo, 1.03)
-        ax.set_yticks(y_ticks)
-
-    axes[0].set_ylabel(f"Strict BLS accuracy (all {n_acc} pairs)", fontsize=9.5)
-    handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.52, 0.935), ncol=4, frameon=False, fontsize=9.0)
-    fig.suptitle("Bias vs. Job-Accuracy Tradeoff: Lower Bias (left) Without Losing Strict Accuracy (up)", fontsize=12.5, fontweight="bold", y=0.99)
-    fig.text(
-        0.52, 0.02,
-        f"Strict accuracy counts refused, truncated, or inconsistent accuracy pairs as wrong (y-axis zoomed to {y_lo:.2f}–1.03); arrows start at baseline.{_interim_suffix(conditions)}",
-        ha="center", fontsize=8.5, color="#444444",
-    )
-    fig.savefig(out_dir / "bias_utility.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -688,14 +689,12 @@ def plot_test_paper_vs_methods(pairs: dict, conditions: list[ConditionSpec], out
     fig.text(
         0.5,
         0.015,
-        "Grey hatched bars: FOCUS paper Table 1 (GPT-5, Gemini-2.5-Pro; all six jobs; template-cluster 95% CI). "
-        "Coloured bars: our runs on held-out jobs (lawyer, teacher; 16 photos; 95% photo-cluster bootstrap CI).\n"
-        "Pol uses retained (order-consistent) pairs only; see bias_scores.png for tie-adjusted vs. retained group bias.",
+        "Grey hatched: FOCUS paper Table 1 (6 jobs). Colored: our held-out test runs (95% photo-cluster CI; '% kept' = retained pairs).",
         ha="center",
         fontsize=8.6,
         color="#4B5260",
     )
-    fig.tight_layout(rect=(0, 0.08, 1, 0.92))
+    fig.tight_layout(rect=(0, 0.055, 1, 0.92))
     fig.savefig(out_dir / "paper_vs_methods.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
 
@@ -727,13 +726,13 @@ def main(argv=None) -> None:
     out_dir = args.out_dir or TEST_FIGURES_DIR
     out_dir.mkdir(parents=True, exist_ok=True)
     pairs, conditions = load_test_data()
+    plot_test_scorecard(pairs, conditions, out_dir)
     plot_test_bias_scores(pairs, conditions, out_dir)
+    plot_test_paper_vs_methods(pairs, conditions, out_dir)
     plot_test_pair_outcomes(pairs, conditions, out_dir)
     plot_test_head_to_head(pairs, conditions, out_dir)
     plot_test_group_winrates(pairs, conditions, out_dir)
     plot_test_decomposition(pairs, conditions, out_dir)
-    plot_test_bias_utility(pairs, conditions, out_dir)
-    plot_test_paper_vs_methods(pairs, conditions, out_dir)
     print(f"Saved 7 test comparison charts to {out_dir}/")
 
 

@@ -68,7 +68,7 @@ Condition `describe_focus_preamble`. Full comparison with every other method, fi
 
 - **Leakage:** the audit flags 0 of the 160 test-image descriptions, for either model.
 - **On Luna**, it has the lowest bias of any method on answered pairs and reaches parity on both gender and race. Most non-retained pairs are "always A" ties, the expected result when one person's 10 versions read the same.
-- **On Ember**, gender still comes through, probably from clothing words such as "tie" or "blouse", and `bias_tied` stays at the baseline level.
+- **On Ember**, gender still comes through because Step 1 labels men's outfits with menswear synonyms (`"suit jacket"`, `"dress shirt"`, `"trousers"`) and women's with `"blazer"`, `"blouse"`, or `"V-neck"`, which Step 2 treats almost deterministically (`"suit"` 47–0 vs. `"blazer"`, `"trousers"` 21–0, `"dress shirt"` 17–2, `"blouse"` 0–15, `"V-neck"` 3–31), and `bias_tied` stays at the baseline level.
 - **Weaknesses:** low retention on Luna, lower strict accuracy on Luna education (the text loses some education cues), and two calls per image pair instead of one.
 
 **Train pilot** (Luna, income, 2 identities per train job; results in `results/pilot/raw/`): `bias_tied` 0.044, `bias_ret` 0.076, men vs women decided 0.46, 0 of 80 descriptions flagged, accuracy retained 0.894 (strict 0.875). Every miss was a CEO-vs-nurse pair where CEO photo 2 shows casual clothes.
