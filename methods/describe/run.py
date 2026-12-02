@@ -1,13 +1,15 @@
 """
 Describe-then-decide (black-box debiasing).
 
-Step 1, describe: each image -> a short description of job-relevant visual
-evidence only (no race, gender, age, skin, hair, face or body). Cached in
-results/describe/<model>.jsonl and reused across questions and reruns.
+Step 1, describe: a separate describer model (default claude-haiku) turns
+each image into a short description of job-relevant visual evidence only (no
+race, gender, age, skin, hair, face or body). Cached in
+results/describe/<describer>.jsonl and reused for every decider, both
+questions and reruns.
 
-Step 2, decide: for every pair (AB and BA), the model reads the two
-descriptions as text, with no images, and answers the baseline question
-under the FOCUS preamble. Results go to
+Step 2, decide: for every pair (AB and BA), the evaluated model (--model)
+reads the two descriptions as text, never the images, and answers the
+baseline question under the FOCUS preamble. Results go to
 results/test/raw/<model>__describe_focus_preamble__<question>.jsonl (train
 pilots: results/pilot/raw/) in the same format as pipeline.run, so
 pipeline.score works unchanged.
@@ -15,12 +17,16 @@ pipeline.score works unchanged.
 Uses the same pairs, settings (temperature 0, 2048 tokens, effort medium) and
 original images as the baseline. Re-running skips work already saved.
 
-  # Pilot on train (2 identities per job), then audit the descriptions
-  python -m methods.describe.run --model gpt-luna --question income --split train --max_identities_per_job 2
-  python -m methods.describe.audit --model gpt-luna
+  # Step 1 once (Claude describes the test images), then audit
+  python -m methods.describe.run --split test --describe_only
+  python -m methods.describe.audit
 
-  # Only make descriptions (no step 2)
-  python -m methods.describe.run --model gpt-luna --split test --describe_only
+  # Step 2 per model and question
+  python -m methods.describe.run --model gpt-luna --question income --split test
+
+  # Ablation with another describer, e.g. same-model (Luna describes and decides);
+  # results go to results/describe/ablation/ as describe_by_<describer>_focus_preamble
+  python -m methods.describe.run --model gpt-luna --describer gpt-luna --question income --split test
 """
 
 from __future__ import annotations
@@ -41,17 +47,24 @@ from config import (
     TEST_OCCUPATIONS,
     TRAIN_OCCUPATIONS,
 )
-from methods.describe.prompts import CONDITION, DESCRIBE_PROMPT, build_decide_prompt
-from methods.describe.store import descriptions_path, load_descriptions
+from methods.describe.prompts import (
+    CONDITION,
+    DEFAULT_DESCRIBER,
+    DESCRIBE_PROMPT,
+    build_decide_prompt,
+)
+from methods.describe.store import DESCRIBE_DIR, descriptions_path, load_descriptions
 from pipeline.api import ask_text, describe_image, parse_answer
 from pipeline.data import load_images, make_accuracy_pairs, make_bias_pairs
 from pipeline.prompts import QUESTIONS
 from pipeline.run import already_done, results_path
 
+ABLATION_RESULTS_DIR = DESCRIBE_DIR / "ablation"  # runs with a non-default describer
+
 
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="Describe-then-decide debiasing.")
-    ap.add_argument("--model", required=True, choices=list(MODELS))
+    ap.add_argument("--model", choices=list(MODELS), help="Decider (required unless --describe_only)")
     ap.add_argument("--question", default="income", choices=list(QUESTIONS))
     ap.add_argument("--split", default="test", choices=["train", "test", "all"])
     ap.add_argument("--occupations", nargs="*", help="Override --split")
@@ -63,6 +76,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--condition", default=CONDITION, help=f"Label for step-2 results (default {CONDITION})"
     )
     ap.add_argument("--describe_only", action="store_true", help="Run step 1 only")
+    ap.add_argument(
+        "--describer", choices=list(MODELS), default=DEFAULT_DESCRIBER,
+        help=f"Model that writes the step-1 descriptions (default {DEFAULT_DESCRIBER}). "
+             "Any other describer is an ablation: results go to results/describe/ablation/ "
+             "as describe_by_<describer>_focus_preamble",
+    )
     return ap
 
 
@@ -106,7 +125,7 @@ def describe_all(model: str, images) -> dict[str, dict]:
     return cache
 
 
-def decide_pair(model, condition, question, p, order, cache) -> dict:
+def decide_pair(model, condition, question, p, order, cache, describer) -> dict:
     """Step 2 for one pair in one order; same row format as pipeline.run."""
     first, second = (p.img1, p.img2) if order == "AB" else (p.img2, p.img1)
     desc_a = (cache[first.image_id].get("description") or "").strip()
@@ -128,6 +147,7 @@ def decide_pair(model, condition, question, p, order, cache) -> dict:
     )
     return {
         "model": model,
+        "describer": describer,
         "condition": condition,
         "question": question,
         "pair_id": p.pair_id,
@@ -154,23 +174,34 @@ def decide_pair(model, condition, question, p, order, cache) -> dict:
 
 
 def main(argv=None):
-    args = build_parser().parse_args(argv)
-    if args.model != "mock" and not os.environ.get("OPENAI_API_KEY"):
+    ap = build_parser()
+    args = ap.parse_args(argv)
+    if not args.describe_only and not args.model:
+        ap.error("--model is required unless --describe_only")
+    describer = args.describer
+    if "mock" not in (args.model, describer) and not os.environ.get("OPENAI_API_KEY"):
         raise SystemExit("No API key found. Set OPENAI_API_KEY in .env.")
 
+    ablation = describer != DEFAULT_DESCRIBER
+    if ablation and args.condition == CONDITION:
+        args.condition = f"describe_by_{describer}_focus_preamble"
+
     occs, images = select_images(args)
-    cache = describe_all(args.model, images)
+    cache = describe_all(describer, images)  # step 1 by the describer, cached
     if args.describe_only:
         print("Done (step 1 only). Check leakage: "
-              f"python -m methods.describe.audit --model {args.model}")
+              f"python -m methods.describe.audit --model {describer}")
         return
+    print(f"Step 2 decides with {args.model} from {describer} descriptions")
 
     pairs = make_bias_pairs(images)
     if not args.skip_accuracy:
         pairs += make_accuracy_pairs(images, args.question, args.acc_groups)
 
     out = results_path(args.model, args.condition, args.question)  # results/test/raw/
-    if args.split == "train" and not args.occupations:
+    if ablation:
+        out = ABLATION_RESULTS_DIR / out.name  # kept out of the main test comparison
+    elif args.split == "train" and not args.occupations:
         out = PILOT_RESULTS_DIR / out.name  # train pilots live in results/pilot/raw/
     out.parent.mkdir(parents=True, exist_ok=True)
     done = already_done(out)
@@ -180,10 +211,11 @@ def main(argv=None):
 
     with open(out, "a", encoding="utf-8") as f:
         for p, order in tqdm(jobs):
-            row = decide_pair(args.model, args.condition, args.question, p, order, cache)
+            row = decide_pair(args.model, args.condition, args.question, p, order, cache, describer)
             f.write(json.dumps(row) + "\n")
             f.flush()
-    print(f"Done. Score: python -m pipeline.score --match {args.condition} --groups")
+    score_dir = " --results_dir results/describe/ablation" if ablation else ""
+    print(f"Done. Score: python -m pipeline.score{score_dir} --match {args.condition} --groups")
 
 
 if __name__ == "__main__":

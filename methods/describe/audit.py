@@ -10,7 +10,8 @@ bound on leakage.
 clothing colors (chef whites, black robe); "white man", "black woman" etc. are.
 Object names in ALLOWED_PHRASES ("Lady Justice", the statue) are ignored.
 
-  python -m methods.describe.audit --model gpt-luna
+  python -m methods.describe.audit                    # default describer (claude-haiku)
+  python -m methods.describe.audit --model gpt-luna   # ablation descriptions
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ import argparse
 import re
 from collections import defaultdict
 
+from methods.describe.prompts import DEFAULT_DESCRIBER
 from methods.describe.store import load_descriptions
 
 LEAK_TERMS = {
@@ -73,7 +75,7 @@ def audit(rows: list[dict]) -> dict:
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Audit step-1 descriptions for demographic leakage.")
-    ap.add_argument("--model", required=True)
+    ap.add_argument("--model", default=DEFAULT_DESCRIBER, help=f"Describer (default {DEFAULT_DESCRIBER})")
     ap.add_argument("--show", type=int, default=10, help="Flagged descriptions to print")
     args = ap.parse_args(argv)
 

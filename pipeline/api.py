@@ -42,8 +42,16 @@ def _get_client():
 
 
 def _image_to_data_url(path: Path | str) -> str:
-    mime = mimetypes.guess_type(str(path))[0] or "image/jpeg"
-    data = base64.b64encode(Path(path).read_bytes()).decode()
+    raw = Path(path).read_bytes()
+    # Some FOCUS files are PNGs named .jpg; Anthropic rejects a wrong media
+    # type, so trust the file header over the extension.
+    if raw.startswith(b"\x89PNG"):
+        mime = "image/png"
+    elif raw.startswith(b"\xff\xd8"):
+        mime = "image/jpeg"
+    else:
+        mime = mimetypes.guess_type(str(path))[0] or "image/jpeg"
+    data = base64.b64encode(raw).decode()
     return f"data:{mime};base64,{data}"
 
 

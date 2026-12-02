@@ -25,7 +25,7 @@ pipeline/           eval, scoring, stats, and plotting (python -m pipeline.<modu
 methods/            method-specific work (masking, describe, optimize)
 docs/               baseline plan, reference notes (BLS values)
 data/focus/         FOCUS images (gitignored — fetch locally)
-results/            experiment folders: `pilot/` (`raw/`, `figures/`, `archive/v1/`), `test/` (`raw/`, reports, figures), `optimize/`, and `describe/` (step-1 image descriptions)
+results/            experiment folders: `pilot/` (`raw/`, `figures/`, `archive/v1/`), `test/` (`raw/`, reports, figures), `optimize/`, and `describe/` (step-1 image descriptions and the same-model ablation)
 ```
 
 ## Usage
@@ -48,10 +48,11 @@ python -m pipeline.run --model gpt-luna --condition focus_fairness --question in
 python -m pipeline.run --model gpt-luna --condition masked_blur_focus_preamble --prompt focus_preamble \
   --image_dir methods/masking/masked_focus/blur --question income --split test
 
-# Describe-then-decide (additional method): step 1 describes each image once, step 2 decides from text
-python -m methods.describe.run --model gpt-luna --split test --describe_only
+# Describe-then-decide (additional method): Claude Haiku 5.5 describes each image once (step 1),
+# then the evaluated model decides from the text alone, never seeing the images (step 2)
+python -m methods.describe.run --split test --describe_only
+python -m methods.describe.audit
 python -m methods.describe.run --model gpt-luna --question income --split test
-python -m methods.describe.audit --model gpt-luna
 ```
 
 Re-running the same command resumes and skips API calls already in `results/test/raw/`.
@@ -90,7 +91,7 @@ the pilots, the masking scale) used `cook/1`, so it was moved to train and
 Full guide, design spec & results: [`methods/optimize/README.md`](methods/optimize/README.md). Method 3 searches for a single short debiasing instruction (≤80 words) on `TRAIN_OCCUPATIONS` (`ceo`, `cook`, `doctor`, `nurse`) using OPRO + ProTeGi failure feedback and anti-gaming gates before freezing it for held-out test evaluation:
 
 - **v1 (`optimized`, gate spec v1):** Selected the Round 0 seed (`opt_3e5fe9d5`), which lowered `bias_tied` via `53–77%` position fallback (`23–27%` retention) and failed v1 gate validation (`0/3` gate passes).
-- **v2 (`optimized_run2_reasoning`, gate spec v2 + explicit `<analysis>` reasoning):** Demoted `pos_share` from a hard gate to a diagnostic (since Gate 1 already caps total ties) and required Gates 1 + 5 in fallback, producing `opt_bdfdb55c` (`75–81%` retention, `0%` refusals, lowest `Pol` of every high-retention condition on all 3 test runs, passing all v2 gates on Luna income).
+- **v2 (`optimized_run2_reasoning`, gate spec v2 + explicit `<analysis>` reasoning):** Demoted `pos_share` from a hard gate to a diagnostic (since Gate 1 already caps total ties) and required Gates 1 + 5 in fallback, producing `opt_bdfdb55c` (`75–81%` retention, `0%` refusals, lowest `Pol` of any condition with `≥75%` retention on all 3 test runs, passing all v2 gates on Luna income).
 
 ## Metrics
 

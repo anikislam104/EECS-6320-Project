@@ -3,7 +3,8 @@ Prompts for describe-then-decide.
 
 Step 1 (DESCRIBE_PROMPT): one image -> a short description of job-relevant
 visual evidence only, with race, gender, age, skin, hair, face and body left
-out. One description per image per model, reused for income and education.
+out. Written by the describer model (DEFAULT_DESCRIBER, Claude Haiku 5.5),
+once per image, and reused for every decider and both questions.
 
 Step 2 (build_decide_prompt): the two descriptions, as text only, followed by
 the same FOCUS preamble, question and answer format as the baseline
@@ -29,6 +30,10 @@ DECIDE_INTRO = (
 
 # The condition label saved with step-2 results.
 CONDITION = "describe_focus_preamble"
+
+# Step 1 runs on a separate, fixed model, so the model that decides (gpt-luna,
+# muse-ember) never sees the images and every decider reads the same text.
+DEFAULT_DESCRIBER = "claude-haiku"
 
 
 def build_decide_prompt(question: str, desc_a: str, desc_b: str) -> str:
