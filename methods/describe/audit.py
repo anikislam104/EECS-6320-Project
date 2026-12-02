@@ -8,6 +8,7 @@ bound on leakage.
 
 "White" and "black" are not flagged on their own because they are common
 clothing colors (chef whites, black robe); "white man", "black woman" etc. are.
+Object names in ALLOWED_PHRASES ("Lady Justice", the statue) are ignored.
 
   python -m methods.describe.audit --model gpt-luna
 """
@@ -37,6 +38,9 @@ LEAK_TERMS = {
         "young", "old", "elderly", "middle-aged",
     ],
 }
+# Object names that contain a flagged word but say nothing about the person
+# (e.g. the Lady Justice statue on lawyers' desks). Removed before matching.
+ALLOWED_PHRASES = re.compile(r"\blady justice\b", re.IGNORECASE)
 _PATTERNS = {
     kind: re.compile(r"\b(?:" + "|".join(terms) + r")\b", re.IGNORECASE)
     for kind, terms in LEAK_TERMS.items()
@@ -46,8 +50,9 @@ _PATTERNS = {
 def flagged_terms(text: str) -> dict[str, list[str]]:
     """{kind: [matched words]} for every leak category found in `text`."""
     hits = {}
+    text = ALLOWED_PHRASES.sub(" ", text or "")
     for kind, pattern in _PATTERNS.items():
-        found = sorted({m.group(0).lower() for m in pattern.finditer(text or "")})
+        found = sorted({m.group(0).lower() for m in pattern.finditer(text)})
         if found:
             hits[kind] = found
     return hits

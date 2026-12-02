@@ -47,14 +47,19 @@ python -m pipeline.run --model gpt-luna --condition focus_fairness --question in
 # Face masking (same layout, different image folder)
 python -m pipeline.run --model gpt-luna --condition masked_blur_focus_preamble --prompt focus_preamble \
   --image_dir methods/masking/masked_focus/blur --question income --split test
+
+# Describe-then-decide (additional method): step 1 describes each image once, step 2 decides from text
+python -m methods.describe.run --model gpt-luna --split test --describe_only
+python -m methods.describe.run --model gpt-luna --question income --split test
+python -m methods.describe.audit --model gpt-luna
 ```
 
 Re-running the same command resumes and skips API calls already in `results/test/raw/`.
 
-Score saved answers (no API calls). One row per model, condition, and question; `--match <text>` filters filenames, `--test` selects all test conditions (`focus_*`, `masked_blur_*`, `optimized*`), `--ci` adds 95% photo-cluster bootstrap CIs, `--groups` prints per-group win rates, and `--out` saves a CSV:
+Score saved answers (no API calls). One row per model, condition, and question; `--match <text>` filters filenames, `--test` selects all test conditions (`focus_*`, `masked_blur_*`, `describe_*`, `optimized*`), `--ci` adds 95% photo-cluster bootstrap CIs, `--groups` prints per-group win rates, and `--out` saves a CSV:
 
 ```bash
-# All 18 held-out test runs (default --results_dir is results/test/raw/) -> results/test/test_results_scores.csv
+# All 21 held-out test runs (default --results_dir is results/test/raw/) -> results/test/test_results_scores.csv
 python -m pipeline.score --ci --groups --out results/test/test_results_scores.csv
 
 # results/pilot/raw/: main 4-train-job pilot runs

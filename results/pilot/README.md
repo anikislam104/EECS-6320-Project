@@ -137,7 +137,7 @@ Ember, income only. With 0–4 retained pairs per group, single picks drive thes
 
 ## Files and how to reproduce
 
-- Raw answers (`results/pilot/raw/`): `*__plain*__income.jsonl` (neutral prompts), `*__focus_preamble__*.jsonl` (FOCUS preamble), `*__focus_fairness__*.jsonl` (fairness sanity check)
+- Raw answers (`results/pilot/raw/`): `*__plain*__income.jsonl` (neutral prompts), `*__focus_preamble__*.jsonl` (FOCUS preamble), `*__focus_fairness__*.jsonl` (fairness sanity check), `gpt-luna__describe_focus_preamble__income.jsonl` (describe-then-decide train pilot, 2 identities per job; summary in [`methods/describe/README.md`](../../methods/describe/README.md#results))
 - Figures: [`figures/`](figures/)
 - Archived v1 `cook/1` pilots: [`archive/v1/README.md`](archive/v1/README.md) (raw in `archive/v1/raw/`)
 

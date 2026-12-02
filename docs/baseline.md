@@ -79,3 +79,12 @@ Refusals by pair kind, truncations, and the bias A/B pick split are computed in 
 - Test jobs only in this step; nothing is tuned on test results.
 - Same settings for every run (temperature 0, 2048 output tokens, reasoning effort medium).
 - Report every run, including refusals and failed conditions.
+
+## Added after the plan
+
+These conditions were not part of the plan above. They were added after the planned runs, and they're reported as additional comparisons, not as planned methods. They use the same test pairs, settings and scoring as everything above.
+
+- **`masked_blur_focus_fairness`** (exploratory): face blur plus the fairness prompt, to check whether the two add up.
+- **`describe_focus_preamble`** (additional method, describe-then-decide): the model first describes each image's clothing, tools and setting with no demographic words, then answers under the FOCUS preamble from the two descriptions as text only. It was added to explore an input-level debiasing technique, as the professor suggested; prompt optimization (Method 3) remains the final method. It was piloted on train jobs before its single test run. See [`methods/describe/README.md`](../methods/describe/README.md).
+
+Results for all conditions: [`results/test/README.md`](../results/test/README.md).
