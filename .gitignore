@@ -27,6 +27,7 @@ methods/masking/models/
 results/test/raw/mock__*
 results/pilot/raw/mock__*
 results/optimize/*/mock__*
+results/describe/mock*
 summary.csv
 
 # Notebooks / OS

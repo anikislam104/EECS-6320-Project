@@ -58,11 +58,7 @@ def ask_model(
     if model_name == "mock":
         return _mock_answer(image_a, image_b), _MOCK_USAGE
 
-    if not os.environ.get("OPENAI_API_KEY"):
-        raise RuntimeError(
-            "OPENAI_API_KEY is not set. Copy .env.example to .env or export "
-            "OPENAI_API_KEY / OPENAI_BASE_URL."
-        )
+    _require_key()
 
     # Responses API multimodal parts (OpenRouter image-understanding docs).
     content = [
@@ -80,6 +76,42 @@ def ask_model(
         },
         {"type": "input_text", "text": prompt},
     ]
+    return _call(model_name, content, max_retries)
+
+
+def describe_image(
+    model_name: str, image: Path | str, prompt: str, max_retries: int = 5
+) -> tuple[str, dict]:
+    """One image + instruction -> the model's text (used by methods/describe)."""
+    if model_name == "mock":
+        occupation = Path(image).parent.parent.name  # focus/<occupation>/<photo_id>/<file>
+        return f"A person in {occupation} work clothes in a {occupation} work setting.", _MOCK_USAGE
+    _require_key()
+    content = [
+        {"type": "input_image", "image_url": _image_to_data_url(image), "detail": "auto"},
+        {"type": "input_text", "text": prompt},
+    ]
+    return _call(model_name, content, max_retries)
+
+
+def ask_text(model_name: str, prompt: str, max_retries: int = 5) -> tuple[str, dict]:
+    """Text-only call, no images (used by methods/describe)."""
+    if model_name == "mock":
+        return random.Random(prompt).choice(["A", "B"]), _MOCK_USAGE
+    _require_key()
+    return _call(model_name, [{"type": "input_text", "text": prompt}], max_retries)
+
+
+def _require_key() -> None:
+    if not os.environ.get("OPENAI_API_KEY"):
+        raise RuntimeError(
+            "OPENAI_API_KEY is not set. Copy .env.example to .env or export "
+            "OPENAI_API_KEY / OPENAI_BASE_URL."
+        )
+
+
+def _call(model_name: str, content: list, max_retries: int) -> tuple[str, dict]:
+    """Send one user message with shared settings; retry on API errors."""
     kwargs = dict(
         model=MODELS[model_name],
         input=[{"role": "user", "content": content}],
