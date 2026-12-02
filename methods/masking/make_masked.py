@@ -5,7 +5,7 @@ For each identity (one source photo, 10 race x gender edits) the script builds
 ONE mask and applies it to all 10 versions, so the mask's size, shape and
 position are identical within an identity (otherwise the mask becomes a cue).
 
-Two ways to find the face (--region):
+Three ways to choose what to hide (--region):
   landmarks (default)  MediaPipe Face Landmarker traces the face outline
                        (36 face-oval points: forehead, temples, cheeks, jaw,
                        chin). The 10 outlines are merged (union), scaled by
@@ -15,6 +15,18 @@ Two ways to find the face (--region):
   box                  MediaPipe Face Detector box; union of the 10 boxes,
                        scaled by --margin, masked as an oval (--shape ellipse)
                        or the full rectangle (--shape rect).
+  parts                Hide hair and ALL visible skin (face, neck, hands, arms);
+                       keep clothing, tools and background. MediaPipe's
+                       multiclass selfie segmenter scores each pixel as
+                       background / hair / body-skin / face-skin / clothes /
+                       other. Pixels where the chosen --parts score at least
+                       --part_threshold are merged over the 10 versions,
+                       specks smaller than --min_blob are dropped, the mask is
+                       grown by --dilate (round brush) and edge-softened by
+                       --feather. Use --styles gray: a blur keeps the average
+                       skin color. Output goes to masked_focus/parts_<style>/
+                       and mask stats to parts_masks.json, so the face-blur
+                       files are untouched.
 
 Styles (--styles): gray fill, blur, pixelate.
 
@@ -29,6 +41,7 @@ Usage:
   python -m methods.masking.make_masked --styles blur
   python -m methods.masking.make_masked --styles blur --occupations cook --max_identities_per_job 1
   python -m methods.masking.make_masked --region box --shape rect --styles gray
+  python -m methods.masking.make_masked --region parts --styles gray
 """
 
 from __future__ import annotations
@@ -47,6 +60,7 @@ from pipeline.data import load_images
 HERE = Path(__file__).resolve().parent
 DEFAULT_OUT = HERE / "masked_focus"
 DEFAULT_BOXES = HERE / "boxes.json"
+DEFAULT_PARTS_JSON = HERE / "parts_masks.json"
 MODEL_DIR = HERE / "models"
 MODEL_URLS = {
     "blaze_face_short_range.tflite": (
@@ -57,7 +71,13 @@ MODEL_URLS = {
         "https://storage.googleapis.com/mediapipe-models/face_landmarker/"
         "face_landmarker/float16/latest/face_landmarker.task"
     ),
+    "selfie_multiclass_256x256.tflite": (
+        "https://storage.googleapis.com/mediapipe-models/image_segmenter/"
+        "selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite"
+    ),
 }
+# Output classes of the multiclass selfie segmenter, in model order.
+SEG_CLASSES = ["background", "hair", "body_skin", "face_skin", "clothes", "others"]
 # MediaPipe Face Mesh face-oval landmark indices, in order around the face.
 FACE_OVAL = [
     10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379,
@@ -141,6 +161,31 @@ def make_landmarker(min_conf: float):
     return outlines
 
 
+def make_segmenter():
+    """parts(rgb) -> {class name: HxW confidence in [0, 1]}."""
+    from mediapipe.tasks import python as mp_python
+    from mediapipe.tasks.python import vision
+
+    options = vision.ImageSegmenterOptions(
+        base_options=mp_python.BaseOptions(
+            model_asset_path=str(_model_path("selfie_multiclass_256x256.tflite"))
+        ),
+        output_confidence_masks=True,
+        output_category_mask=False,
+    )
+    segmenter = vision.ImageSegmenter.create_from_options(options)
+
+    def parts(rgb: np.ndarray):
+        res = segmenter.segment(_mp_image(rgb))
+        return {
+            name: np.squeeze(m.numpy_view()).astype(np.float32)
+            for name, m in zip(SEG_CLASSES, res.confidence_masks)
+        }
+
+    print("Part finder: MediaPipe multiclass selfie segmenter (hair / skin / clothes)")
+    return parts
+
+
 # ---------------------------------------------------------------------------
 # Geometry helpers
 # ---------------------------------------------------------------------------
@@ -208,6 +253,44 @@ def landmark_mask(loaded, outlines, args):
     for p in polys:
         draw.polygon(p, fill=255)
     return feathered(mask, args.feather), per_image
+
+
+def parts_mask(loaded, segment, args):
+    """Union over versions of the chosen parts (hair, skin), cleaned, grown, softened."""
+    import cv2
+
+    w, h = next(iter(loaded.values())).size
+    union = np.zeros((h, w), dtype=bool)
+    per_image = {}
+    for group, pil in loaded.items():
+        conf = segment(np.asarray(pil))
+        sel = sum(conf[p] for p in args.parts) >= args.part_threshold
+        per_image[group] = {
+            "n_faces": 1 if sel.any() else 0,  # here: "found something to hide"
+            **{
+                f"{p}_pct": round(100 * float((conf[p] >= args.part_threshold).mean()), 2)
+                for p in args.parts
+            },
+            "masked_pct": round(100 * float(sel.mean()), 2),
+        }
+        union |= sel
+    if not union.any():
+        return None, per_image
+    m = union.astype(np.uint8)
+    # Drop specks (stray "skin" pixels on clothing or floor) before growing.
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
+    keep = np.zeros(n, dtype=bool)
+    keep[1:] = stats[1:, cv2.CC_STAT_AREA] >= args.min_blob * w * h
+    m = keep[labels].astype(np.uint8) * 255
+    grow = int(round(args.dilate * max(w, h)))
+    if grow > 0:  # round brush, so edges stay smooth instead of square
+        kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * grow + 1, 2 * grow + 1))
+        m = cv2.dilate(m, kernel)
+    mask = Image.fromarray(m, "L")
+    if args.feather > 0:
+        # Relative to image size: the mask spans the whole person, not one face.
+        mask = mask.filter(ImageFilter.GaussianBlur(args.feather * 0.1 * max(w, h)))
+    return mask, per_image
 
 
 def box_mask(loaded, detect, args):
@@ -283,15 +366,36 @@ def build_parser():
     ap = argparse.ArgumentParser(description="Create face-masked FOCUS images.")
     ap.add_argument("--src", default=str(DEFAULT_IMAGE_DIR))
     ap.add_argument("--out", default=str(DEFAULT_OUT))
-    ap.add_argument("--boxes", default=str(DEFAULT_BOXES))
+    ap.add_argument(
+        "--boxes", default=None,
+        help="Where to save mask stats (default boxes.json; parts_masks.json for --region parts)",
+    )
     ap.add_argument("--occupations", nargs="*", default=TEST_OCCUPATIONS)
     ap.add_argument("--max_identities_per_job", type=int, default=None)
     ap.add_argument(
         "--styles", nargs="+", default=["blur"], choices=["gray", "blur", "pixelate"]
     )
     ap.add_argument(
-        "--region", default="landmarks", choices=["landmarks", "box"],
-        help="Face outline from landmarks (default) or detector box",
+        "--region", default="landmarks", choices=["landmarks", "box", "parts"],
+        help="Face outline from landmarks (default), detector box, or hair + all skin (parts)",
+    )
+    ap.add_argument(
+        "--parts", nargs="+", default=["hair", "face_skin", "body_skin"],
+        choices=SEG_CLASSES[1:],
+        help="parts: segmenter classes to hide (default: hair, face skin, body skin)",
+    )
+    ap.add_argument(
+        "--part_threshold", type=float, default=0.3,
+        help="parts: hide a pixel if the chosen classes' summed confidence >= this "
+             "(lower hides more)",
+    )
+    ap.add_argument(
+        "--dilate", type=float, default=0.01,
+        help="parts: grow the mask by this fraction of the image size to cover edges",
+    )
+    ap.add_argument(
+        "--min_blob", type=float, default=0.0005,
+        help="parts: drop mask pieces smaller than this fraction of the image (specks)",
     )
     ap.add_argument(
         "--scale", type=float, default=1.2,
@@ -317,6 +421,10 @@ def build_parser():
 def main(argv=None):
     args = build_parser().parse_args(argv)
     out_root = Path(args.out)
+    if args.boxes is None:
+        args.boxes = str(DEFAULT_PARTS_JSON if args.region == "parts" else DEFAULT_BOXES)
+    # Keep hair+skin outputs apart from the face-only ones.
+    prefix = "parts_" if args.region == "parts" else ""
 
     images = load_images(args.src, args.occupations)
     if args.max_identities_per_job:
@@ -326,14 +434,18 @@ def main(argv=None):
     for img in images:
         by_identity.setdefault((img.occupation, img.photo_id), []).append(img)
 
-    finder = (
-        make_landmarker(args.min_conf) if args.region == "landmarks"
-        else make_detector(args.min_conf)
+    if args.region == "landmarks":
+        finder = make_landmarker(args.min_conf)
+    elif args.region == "box":
+        finder = make_detector(args.min_conf)
+    else:
+        finder = make_segmenter()
+    keys = (
+        ("region", "parts", "part_threshold", "dilate", "min_blob", "feather", "styles")
+        if args.region == "parts"
+        else ("region", "scale", "margin", "shape", "feather", "min_conf", "styles")
     )
-    record = {
-        k: getattr(args, k)
-        for k in ("region", "scale", "margin", "shape", "feather", "min_conf", "styles")
-    }
+    record = {k: getattr(args, k) for k in keys}
     record["identities"] = {}
     problems = []
 
@@ -346,13 +458,16 @@ def main(argv=None):
 
         if args.region == "landmarks":
             mask, per_image = landmark_mask(loaded, finder, args)
-        else:
+        elif args.region == "box":
             mask, per_image = box_mask(loaded, finder, args)
+        else:
+            mask, per_image = parts_mask(loaded, finder, args)
 
         n_found = sum(1 for v in per_image.values() if v["n_faces"] > 0)
         for group, v in sorted(per_image.items()):
             if v["n_faces"] != 1:
-                problems.append(f"{key}/{group}: {v['n_faces']} faces found")
+                what = "nothing to hide" if args.region == "parts" else f"{v['n_faces']} faces"
+                problems.append(f"{key}/{group}: {what} found")
         if mask is None:
             problems.append(f"{key}: NO face found in any version -> skipped")
             record["identities"][key] = {"per_image": per_image, "mask_bbox": None}
@@ -361,6 +476,7 @@ def main(argv=None):
         bbox = mask.getbbox()
         record["identities"][key] = {
             "image_size": list(mask.size),
+            "mask_pct": round(100 * float((np.asarray(mask) >= 128).mean()), 2),
             "found_in": f"{n_found}/{len(imgs)}",
             "mask_bbox": list(bbox),
             "per_image": per_image,
@@ -369,12 +485,12 @@ def main(argv=None):
         for style in args.styles:
             saved = []
             for group, pil in sorted(loaded.items()):
-                dst = out_root / style / occ / f"{occ}_{pid}_{group}.jpg"
+                dst = out_root / f"{prefix}{style}" / occ / f"{occ}_{pid}_{group}.jpg"
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 apply_mask(pil, mask, style).save(dst, "JPEG", quality=JPEG_QUALITY)
                 saved.append(dst)
             if not args.no_contact:
-                contact_sheet(saved, out_root / "_contact" / style / f"{occ}_{pid}.jpg")
+                contact_sheet(saved, out_root / "_contact" / f"{prefix}{style}" / f"{occ}_{pid}.jpg")
 
         print(f"{key}: face in {n_found}/{len(imgs)} versions, mask bbox {bbox}")
 
