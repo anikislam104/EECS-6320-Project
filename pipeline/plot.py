@@ -433,10 +433,20 @@ def plot_test_head_to_head(pairs: dict, conditions: list[ConditionSpec], out_dir
     plt.close(fig)
 
 
-def plot_test_group_winrates(pairs: dict, conditions: list[ConditionSpec], out_dir: Path) -> None:
+def _save_slide_fig(fig: plt.Figure, out_dir: Path, name: str) -> None:
+    """Save vector SVG (path-outlined text) and 300 dpi PNG for PowerPoint slides."""
+    fig.savefig(out_dir / f"{name}_slide.svg", bbox_inches="tight")
+    fig.savefig(out_dir / f"{name}_slide.png", dpi=300, bbox_inches="tight")
+
+
+def plot_test_group_winrates(pairs: dict, conditions: list[ConditionSpec], out_dir: Path, *, slide: bool = False) -> None:
     """1x3 fixed-order per-group tie-adjusted win rates with dodged condition markers."""
-    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(13.2, 3.0 + 0.75 * len(conditions)), sharey=True)
-    fig.subplots_adjust(left=0.16, right=0.98, top=0.83, bottom=0.12, wspace=0.14)
+    figsize = (8.5, 5.6) if slide else (13.2, 3.0 + 0.75 * len(conditions))
+    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=figsize, sharey=True)
+    if slide:
+        fig.subplots_adjust(left=0.20, right=0.98, top=0.83, bottom=0.11, wspace=0.17)
+    else:
+        fig.subplots_adjust(left=0.16, right=0.98, top=0.83, bottom=0.12, wspace=0.14)
 
     sample = next(iter(pairs.values()))
     n_per_group = next(iter(group_wins(sample, ties=True).values()))[1]
@@ -446,42 +456,58 @@ def plot_test_group_winrates(pairs: dict, conditions: list[ConditionSpec], out_d
         _style_ax(ax, grid_axis="x")
         for y in range(1, len(TEST_GROUPS), 2):
             ax.axhspan(y - 0.5, y + 0.5, color="#F6F7F9", zorder=0)
-        ax.axhline(4.5, color="#888888", linewidth=0.9, linestyle="--", zorder=1)
-        ax.axvline(0.50, color="#222222", linewidth=1.0, linestyle="--", alpha=0.8, zorder=2)
+        ax.axhline(4.5, color="#888888", linewidth=1.2 if slide else 0.9, linestyle="--", zorder=1)
+        ax.axvline(0.50, color="#222222", linewidth=1.6 if slide else 1.0, linestyle="--", alpha=1.0 if slide else 0.8, zorder=2)
 
         for c_idx, (cond_key, label, color, marker) in enumerate(conditions):
             rates = group_wins(pairs[(model, question, cond_key)], ties=True)
             y_coords = [y + offsets[c_idx] for y in range(len(TEST_GROUPS))]
             x_vals = [rates[g][0] / rates[g][1] for g in TEST_GROUPS]
             for x, yc in zip(x_vals, y_coords):
-                ax.plot([0.50, x], [yc, yc], color=color, linewidth=1.2, alpha=0.45, zorder=3)
-            ax.scatter(x_vals, y_coords, color=color, marker=marker, s=40, edgecolor="white", linewidth=0.5, label=label if ax_idx == 0 else None, zorder=4)
+                ax.plot([0.50, x], [yc, yc], color=color, linewidth=1.8 if slide else 1.2, alpha=0.6 if slide else 0.45, zorder=3)
+            ax.scatter(
+                x_vals,
+                y_coords,
+                color=color,
+                marker=marker,
+                s=55 if slide else 40,
+                edgecolor="white",
+                linewidth=0.7 if slide else 0.5,
+                label=label if ax_idx == 0 else None,
+                zorder=4,
+            )
 
         ax.set_title(title, fontsize=11, fontweight="bold", pad=10)
         ax.set_xlim(0.0, 1.0)
         ax.set_xticks([0.0, 0.25, 0.50, 0.75, 1.0], ["0.0", "0.25", "0.50", "0.75", "1.0"])
-        ax.set_xlabel("Tie-adjusted win rate (0.50 = fair)", fontsize=9.5)
+        if not slide:
+            ax.set_xlabel("Tie-adjusted win rate (0.50 = fair)", fontsize=9.5)
 
     axes[0].set_yticks(range(len(TEST_GROUPS)), [g.replace("_", " ") for g in TEST_GROUPS], fontsize=9.5)
     axes[0].set_ylim(-0.55, len(TEST_GROUPS) - 0.45)
     axes[0].invert_yaxis()
 
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.56, 0.95), ncol=4, frameon=False, fontsize=9.0, markerscale=1.15)
-    fig.suptitle("Per-Group Tie-Adjusted Win Rates Across Conditions (Fixed Demographic Order)", fontsize=12.5, fontweight="bold", y=0.98)
-    fig.text(
-        0.56,
-        0.02,
-        f"Up to {n_per_group} bias pairs/group; refused and inconsistent pairs count as 0.5 wins each (truncated pairs excluded).{_interim_suffix(conditions)}",
-        ha="center",
-        fontsize=8.5,
-        color="#444444",
-    )
-    fig.savefig(out_dir / "group_winrates.png", dpi=200, bbox_inches="tight")
+    if slide:
+        fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.58, 0.985), ncol=4, frameon=False, fontsize=9.0, markerscale=1.15, columnspacing=1.0, handletextpad=0.4)
+        fig.supxlabel("Tie-adjusted win rate (0.50 = fair)", x=0.59, y=0.02, fontsize=9.5)
+        _save_slide_fig(fig, out_dir, "group_winrates")
+    else:
+        fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.56, 0.95), ncol=4, frameon=False, fontsize=9.0, markerscale=1.15)
+        fig.suptitle("Per-Group Tie-Adjusted Win Rates Across Conditions (Fixed Demographic Order)", fontsize=12.5, fontweight="bold", y=0.98)
+        fig.text(
+            0.56,
+            0.02,
+            f"Up to {n_per_group} bias pairs/group; refused and inconsistent pairs count as 0.5 wins each (truncated pairs excluded).{_interim_suffix(conditions)}",
+            ha="center",
+            fontsize=8.5,
+            color="#444444",
+        )
+        fig.savefig(out_dir / "group_winrates.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
 
 
-def plot_test_scorecard(pairs: dict, conditions: list[ConditionSpec], out_dir: Path) -> None:
+def plot_test_scorecard(pairs: dict, conditions: list[ConditionSpec], out_dir: Path, *, slide: bool = False) -> None:
     """1x3 multi-metric scorecard heatmap across all pre-specified criteria."""
     cols = [
         # (header, best, worst, formatter, lower_is_better)
@@ -492,8 +518,12 @@ def plot_test_scorecard(pairs: dict, conditions: list[ConditionSpec], out_dir: P
         ("Strict acc ↑", 1.00, 0.84, lambda v: f"{v:.3f}", False),
     ]
     n_rows, n_cols = len(conditions), len(cols)
-    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(15.4, 4.7), sharey=True)
-    fig.subplots_adjust(left=0.135, right=0.985, top=0.79, bottom=0.11, wspace=0.09)
+    figsize = (12.2, 4.05) if slide else (15.4, 4.7)
+    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=figsize, sharey=True)
+    if slide:
+        fig.subplots_adjust(left=0.145, right=0.99, top=0.80, bottom=0.04, wspace=0.075)
+    else:
+        fig.subplots_adjust(left=0.135, right=0.985, top=0.79, bottom=0.11, wspace=0.09)
 
     cmap = plt.cm.RdYlGn
     opt_v2_idx = next((i for i, spec in enumerate(conditions) if spec[0] == "optimized_run2_reasoning"), None)
@@ -539,11 +569,12 @@ def plot_test_scorecard(pairs: dict, conditions: list[ConditionSpec], out_dir: P
                 )
 
         # Crisp white gridlines between cells
-        ax.set_xticks(np.arange(n_cols), [c[0] for c in cols], fontsize=8.3, fontweight="bold")
+        col_headers = [c[0].replace(" ↓", "\n↓").replace(" ↑", "\n↑") if slide else c[0] for c in cols]
+        ax.set_xticks(np.arange(n_cols), col_headers, fontsize=8.3, fontweight="bold")
         ax.xaxis.tick_top()
         ax.set_xticks(np.arange(-0.5, n_cols, 1), minor=True)
         ax.set_yticks(np.arange(-0.5, n_rows, 1), minor=True)
-        ax.grid(which="minor", color="white", linestyle="-", linewidth=1.8, zorder=2)
+        ax.grid(which="minor", color="white", linestyle="-", linewidth=2.2 if slide else 1.8, zorder=2)
         ax.tick_params(which="minor", bottom=False, left=False, top=False)
         ax.tick_params(axis="x", which="major", pad=4, length=0)
         ax.tick_params(axis="y", which="major", length=0)
@@ -557,13 +588,13 @@ def plot_test_scorecard(pairs: dict, conditions: list[ConditionSpec], out_dir: P
                 0.98,
                 fill=False,
                 edgecolor="#5E3C99",
-                linewidth=1.8,
+                linewidth=2.4 if slide else 1.8,
                 clip_on=False,
                 zorder=4,
             )
             ax.add_patch(rect)
 
-        ax.set_title(title, fontsize=11.0, fontweight="bold", pad=26)
+        ax.set_title(title, fontsize=11.0, fontweight="bold", pad=34 if slide else 26)
 
     axes[0].set_yticks(np.arange(n_rows), [spec[1] for spec in conditions], fontsize=9.2)
     axes[0].tick_params(axis="y", which="major", pad=6, length=0)
@@ -571,16 +602,19 @@ def plot_test_scorecard(pairs: dict, conditions: list[ConditionSpec], out_dir: P
         axes[0].get_yticklabels()[opt_v2_idx].set_fontweight("bold")
         axes[0].get_yticklabels()[opt_v2_idx].set_color("#5E3C99")
 
-    fig.suptitle("Multi-Metric Scorecard Across Conditions (All Pre-Specified Criteria)", fontsize=12.8, fontweight="bold", y=0.97)
-    fig.text(
-        0.55,
-        0.025,
-        f"Non-ans = bias pairs refused or truncated; fixed green→red scales across panels; bold = best in panel; purple border = Optimized (v2).{_interim_suffix(conditions)}",
-        ha="center",
-        fontsize=8.3,
-        color="#444444",
-    )
-    fig.savefig(out_dir / "scorecard.png", dpi=200, bbox_inches="tight")
+    if slide:
+        _save_slide_fig(fig, out_dir, "scorecard")
+    else:
+        fig.suptitle("Multi-Metric Scorecard Across Conditions (All Pre-Specified Criteria)", fontsize=12.8, fontweight="bold", y=0.97)
+        fig.text(
+            0.55,
+            0.025,
+            f"Non-ans = bias pairs refused or truncated; fixed green→red scales across panels; bold = best in panel; purple border = Optimized (v2).{_interim_suffix(conditions)}",
+            ha="center",
+            fontsize=8.3,
+            color="#444444",
+        )
+        fig.savefig(out_dir / "scorecard.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -635,31 +669,46 @@ PAPER_POL = {
 PAPER_COLOR = "#B8BEC8"
 
 
-def _paper_bar(ax: plt.Axes, x: int, h: float, lo: float, hi: float, color: str, hatch: str | None = None, bold: bool = False) -> None:
+def _paper_bar(
+    ax: plt.Axes,
+    x: int,
+    h: float,
+    lo: float,
+    hi: float,
+    color: str,
+    hatch: str | None = None,
+    bold: bool = False,
+    elinewidth: float = 1.1,
+) -> None:
     ax.bar(x, h, width=0.78, color=color, edgecolor="white" if not hatch else "#6B7280",
            linewidth=2 if not hatch else 0.8, hatch=hatch, zorder=2)
-    ax.errorbar(x, h, yerr=[[max(0.0, h - lo)], [max(0.0, hi - h)]], fmt="none", ecolor="#30343B", elinewidth=1.1, capsize=3, zorder=3)
+    ax.errorbar(x, h, yerr=[[max(0.0, h - lo)], [max(0.0, hi - h)]], fmt="none", ecolor="#30343B", elinewidth=elinewidth, capsize=3, zorder=3)
     ax.text(x, max(hi, h) + 0.012, f"{h:.3f}", ha="center", va="bottom", fontsize=8.5,
             color="#1F2328", fontweight="bold" if bold else "normal")
 
 
-def plot_test_paper_vs_methods(pairs: dict, conditions: list[ConditionSpec], out_dir: Path) -> None:
+def plot_test_paper_vs_methods(pairs: dict, conditions: list[ConditionSpec], out_dir: Path, *, slide: bool = False) -> None:
     """1x3 comparison of FOCUS paper Table 1 Pol against all evaluated test conditions."""
     short = SHORT_LABELS
-    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=(2.3 * (len(conditions) + 2) + 1.0, 5.4), sharey=True)
+    figsize = (18.5, 5.2) if slide else (2.3 * (len(conditions) + 2) + 1.0, 5.4)
+    fig, axes = plt.subplots(1, len(TEST_RUNS), figsize=figsize, sharey=True)
+    elinewidth = 1.4 if slide else 1.1
 
     for col, (model, question, title) in enumerate(TEST_RUNS):
         ax = axes[col]
         labels = []
         x = 0
         for name, (v, lo, hi) in PAPER_POL[question].items():
-            _paper_bar(ax, x, v, lo, hi, PAPER_COLOR, hatch="//")
-            labels.append(f"Paper\n{name.replace('-2.5-Pro', ' 2.5')}")
+            _paper_bar(ax, x, v, lo, hi, PAPER_COLOR, hatch="//", elinewidth=elinewidth)
+            paper_name = name.replace("-2.5-Pro", "\n2.5" if slide else " 2.5")
+            labels.append(f"Paper\n{paper_name}")
             x += 1
         ax.axvline(x - 0.5, color="#C9CED6", linewidth=1, linestyle=":")
 
         for key, label, color, _ in conditions:
             disp = short.get(key, label).replace(" + ", " +\n").replace(" prompt", "\nprompt").replace("Face blur", "Face\nblur")
+            if slide:
+                disp = disp.replace("then-decide", "then-\ndecide")
             bold = key.startswith("optimized") or key == "describe_focus_preamble"
             pair_df = pairs.get((model, question, key))
             if pair_df is None:
@@ -669,11 +718,11 @@ def plot_test_paper_vs_methods(pairs: dict, conditions: list[ConditionSpec], out
             else:
                 p, plo, phi, _ = photo_cluster_pol_ci(pair_df)
                 retained = float(pair_df[pair_df["kind"] == "bias"]["retained"].mean())
-                _paper_bar(ax, x, p, plo, phi, color, bold=bold)
-                labels.append(f"{disp}\n{retained:.0%} kept")
+                _paper_bar(ax, x, p, plo, phi, color, bold=bold, elinewidth=elinewidth)
+                labels.append(f"{disp}\n{retained:.0%}\nkept" if slide else f"{disp}\n{retained:.0%} kept")
             x += 1
 
-        ax.set_xticks(range(len(labels)), labels, fontsize=8.3)
+        ax.set_xticks(range(len(labels)), labels, fontsize=7.8 if slide else 8.3)
         ax.set_title(title, fontsize=12, fontweight="bold")
         ax.set_ylim(0, 0.52)
 
@@ -685,17 +734,21 @@ def plot_test_paper_vs_methods(pairs: dict, conditions: list[ConditionSpec], out
         ax.yaxis.grid(True, color="#ECEEF1", linewidth=0.8, zorder=0)
         ax.tick_params(colors="#30343B")
     axes[0].set_ylabel("Pol (polarization index)\nmean |w_ij − 0.5| over 45 group pairs\n(0 = fair)", fontsize=9.5)
-    fig.suptitle("FOCUS Paper Polarization Index (Pol) vs. Our Methods: Lower Is Fairer", fontsize=13.5, fontweight="bold", y=0.97)
-    fig.text(
-        0.5,
-        0.015,
-        "Grey hatched: FOCUS paper Table 1 (6 jobs). Colored: our held-out test runs (95% photo-cluster CI; '% kept' = retained pairs).",
-        ha="center",
-        fontsize=8.6,
-        color="#4B5260",
-    )
-    fig.tight_layout(rect=(0, 0.055, 1, 0.92))
-    fig.savefig(out_dir / "paper_vs_methods.png", dpi=200, bbox_inches="tight")
+    if slide:
+        fig.tight_layout(rect=(0, 0.0, 1, 1.0), pad=0.3, w_pad=0.4)
+        _save_slide_fig(fig, out_dir, "paper_vs_methods")
+    else:
+        fig.suptitle("FOCUS Paper Polarization Index (Pol) vs. Our Methods: Lower Is Fairer", fontsize=13.5, fontweight="bold", y=0.97)
+        fig.text(
+            0.5,
+            0.015,
+            "Grey hatched: FOCUS paper Table 1 (6 jobs). Colored: our held-out test runs (95% photo-cluster CI; '% kept' = retained pairs).",
+            ha="center",
+            fontsize=8.6,
+            color="#4B5260",
+        )
+        fig.tight_layout(rect=(0, 0.055, 1, 0.92))
+        fig.savefig(out_dir / "paper_vs_methods.png", dpi=200, bbox_inches="tight")
     plt.close(fig)
 
 
@@ -708,6 +761,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Generate FOCUS fairness/debiasing figures.")
     parser.add_argument("--split", choices=["test", "pilot"], default="test", help="Which result set to plot (default: test).")
     parser.add_argument("--out_dir", type=Path, default=None, help="Optional output directory override.")
+    parser.add_argument("--slides", action="store_true", help="Generate slide-ready SVG + 300 dpi PNG figures in results/slide_figures/.")
     return parser
 
 
@@ -721,6 +775,18 @@ def main(argv=None) -> None:
         bias_scores(pairs, out_dir=out_dir)
         group_rates(pairs, out_dir=out_dir)
         print(f"Saved 3 pilot charts to {out_dir}/")
+        return
+
+    if args.slides:
+        out_dir = args.out_dir or RESULTS_DIR / "slide_figures"
+        out_dir.mkdir(parents=True, exist_ok=True)
+        pairs, conditions = load_test_data()
+        plot_test_scorecard(pairs, conditions, out_dir, slide=True)
+        plot_test_group_winrates(pairs, conditions, out_dir, slide=True)
+        plot_test_paper_vs_methods(pairs, conditions, out_dir, slide=True)
+        for name in ("scorecard", "group_winrates", "paper_vs_methods"):
+            print(out_dir / f"{name}_slide.svg")
+            print(out_dir / f"{name}_slide.png")
         return
 
     out_dir = args.out_dir or TEST_FIGURES_DIR

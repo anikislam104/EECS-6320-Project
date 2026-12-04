@@ -68,7 +68,7 @@ python -m pipeline.score --results_dir results/pilot/raw --groups
 ```
 
 Folder overview and scoring commands: [`results/README.md`](results/README.md).
-Charts: `python -m pipeline.plot` generates all 7 test comparison figures in `results/test/figures/` (including `paper_vs_methods.png`), and `python -m pipeline.plot --split pilot` generates the fairness pilot figures in `results/pilot/figures/`.
+Charts: `python -m pipeline.plot` generates all 7 test comparison figures in `results/test/figures/` (including `paper_vs_methods.png`), `python -m pipeline.plot --slides` writes PowerPoint-ready `*_slide.svg` and 300 dpi `*_slide.png` versions of the scorecard, win-rate, and FOCUS comparison charts to `results/slide_figures/`, and `python -m pipeline.plot --split pilot` generates the fairness pilot figures in `results/pilot/figures/`.
 
 All models run with reasoning effort `medium` (`DEFAULT_REASONING` in `config.py`). To change one model, add it to `REASONING`, e.g. `"muse-ember": {"effort": "low"}`, or `None` to use the provider default. Include the effort level in `--condition` when it differs from the default.
 
